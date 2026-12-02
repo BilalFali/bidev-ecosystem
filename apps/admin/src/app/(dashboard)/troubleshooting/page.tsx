@@ -7,10 +7,11 @@ import { StatusBadge } from "@/components/ui/Badge";
 import { formatDate, truncate } from "@/lib/utils";
 import type { ArticleWithRelations } from "@/lib/types/database";
 import type { TroubleshootingCategory } from "@/lib/types/database";
+import { ADMIN_PAGE_SIZE, getPage, getPageRange } from "@/lib/pagination";
 
 export const metadata = { title: "Troubleshooting" };
 
-interface SearchParams { status?: string; category?: string; search?: string }
+interface SearchParams { status?: string; category?: string; search?: string; page?: string }
 
 function isComplete(a: ArticleWithRelations): boolean {
   return Boolean(
@@ -25,12 +26,20 @@ function isComplete(a: ArticleWithRelations): boolean {
 export default async function TroubleshootingPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const supabase = await createClient();
   const params   = await searchParams;
+  const page = getPage(new URLSearchParams(params.page ? { page: params.page } : {}));
+  const { data: categories } = await supabase
+    .from("troubleshooting_categories")
+    .select("id,name,slug")
+    .order("sort_order");
+  const troubleshootingCategories = (categories ?? []) as unknown as TroubleshootingCategory[];
 
   let query = supabase
     .from("articles_with_relations")
-    .select("*")
+    .select("id,title,slug,category_id,troubleshooting_category_id,troubleshooting_category_name,status,updated_at,excerpt,solutions,seo_title,seo_description")
     .eq("is_troubleshooting", true)
-    .order("updated_at", { ascending: false });
+    .order("updated_at", { ascending: false })
+    .order("id")
+    .range(...getPageRange(page));
 
   if (params.status && params.status !== "all") {
     query = query.eq("status", params.status);
@@ -38,23 +47,30 @@ export default async function TroubleshootingPage({ searchParams }: { searchPara
   if (params.search) {
     query = query.ilike("title", `%${params.search}%`);
   }
-
-  const [{ data: articles }, { data: categories }] = await Promise.all([
-    query,
-    supabase.from("troubleshooting_categories").select("id,name,slug").order("sort_order"),
-  ]);
-
-  let list = (articles ?? []) as unknown as ArticleWithRelations[];
-  const troubleshootingCategories = (categories ?? []) as unknown as TroubleshootingCategory[];
   if (params.category && params.category !== "all") {
-    list = list.filter((a) => a.troubleshooting_category_slug === params.category);
+    const category = troubleshootingCategories.find((item) => item.slug === params.category);
+    query = query.eq("troubleshooting_category_id", category?.id ?? "");
   }
+
+  const { data: articles } = await query;
+
+  const rows = (articles ?? []) as unknown as ArticleWithRelations[];
+  const hasMore = rows.length > ADMIN_PAGE_SIZE;
+  const list = rows.slice(0, ADMIN_PAGE_SIZE);
+  const pageHref = (nextPage: number) => {
+    const search = new URLSearchParams();
+    if (params.status) search.set("status", params.status);
+    if (params.category) search.set("category", params.category);
+    if (params.search) search.set("search", params.search);
+    search.set("page", String(nextPage));
+    return `/troubleshooting?${search.toString()}`;
+  };
 
   return (
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="Troubleshooting"
-        description={`${list.length} guide${list.length !== 1 ? "s" : ""}`}
+        description={`Page ${page} · ${list.length}${hasMore ? "+" : ""} guides`}
         actions={
           <Link href="/articles/new?troubleshooting=1">
             <Button size="sm"><Plus className="w-3.5 h-3.5" />New Troubleshooting Guide</Button>
@@ -200,6 +216,25 @@ export default async function TroubleshootingPage({ searchParams }: { searchPara
           </table>
         )}
       </div>
+      {(page > 1 || hasMore) && (
+        <nav aria-label="Pagination" className="flex items-center justify-between border-t border-border px-4 py-3">
+          <Link
+            href={pageHref(page - 1)}
+            aria-disabled={page <= 1}
+            className={`rounded-lg border border-border px-3 py-1.5 text-sm ${page <= 1 ? "pointer-events-none opacity-40" : "hover:text-ink"} text-ink-muted`}
+          >
+            Previous
+          </Link>
+          <span className="text-xs text-ink-faint">Page {page}</span>
+          <Link
+            href={pageHref(page + 1)}
+            aria-disabled={!hasMore}
+            className={`rounded-lg border border-border px-3 py-1.5 text-sm ${!hasMore ? "pointer-events-none opacity-40" : "hover:text-ink"} text-ink-muted`}
+          >
+            Next
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

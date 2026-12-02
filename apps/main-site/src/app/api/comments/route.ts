@@ -11,20 +11,31 @@ export async function GET(req: NextRequest) {
   const supabase = getSupabaseClient();
   if (!supabase) return NextResponse.json({ comments: [] });
 
-  const { data, error } = await (supabase as any)
+  const parsedPage = Number(req.nextUrl.searchParams.get("page"));
+  const page = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const pageSize = 50;
+  const from = (page - 1) * pageSize;
+  const { data, error } = await supabase
     .from("comments")
     .select("id, author_name, content, created_at")
     .eq("article_slug", slug)
     .eq("approved", true)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(from, from + pageSize);
 
   if (error) {
     console.error("comments GET error:", error);
     return NextResponse.json({ comments: [] });
   }
 
-  return NextResponse.json({ comments: data ?? [] }, {
-    headers: { "Cache-Control": "s-maxage=60, stale-while-revalidate=120" },
+  const rows = data ?? [];
+  return NextResponse.json({ comments: rows.slice(0, pageSize) }, {
+    headers: {
+      "Cache-Control": "s-maxage=60, stale-while-revalidate=120",
+      "X-Has-More": String(rows.length > pageSize),
+      "X-Current-Page": String(page),
+    },
   });
 }
 
@@ -57,14 +68,14 @@ export async function POST(req: NextRequest) {
     if (!supabase) return NextResponse.json({ ok: false, error: "Service unavailable." }, { status: 503 });
 
     // Read auto-approve setting (default true if table/key missing)
-    const { data: settingRow } = await (supabase as any)
+    const { data: settingRow } = await supabase
       .from("site_settings")
       .select("value")
       .eq("key", "auto_approve_comments")
       .single();
     const autoApprove = settingRow ? settingRow.value !== "false" : true;
 
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("comments")
       .insert({
         article_slug: slug,

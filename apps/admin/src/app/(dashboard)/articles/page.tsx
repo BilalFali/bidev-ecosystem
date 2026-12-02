@@ -6,19 +6,23 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/Badge";
 import { formatDate, truncate } from "@/lib/utils";
 import type { ArticleWithRelations } from "@/lib/types/database";
+import { ADMIN_PAGE_SIZE, getPage, getPageRange } from "@/lib/pagination";
 
 export const metadata = { title: "Articles" };
 
-interface SearchParams { status?: string; search?: string }
+interface SearchParams { status?: string; search?: string; page?: string }
 
 export default async function ArticlesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const supabase = await createClient();
   const params   = await searchParams;
+  const page = getPage(new URLSearchParams(params.page ? { page: params.page } : {}));
 
   let query = supabase
     .from("articles_with_relations")
-    .select("*")
-    .order("updated_at", { ascending: false });
+    .select("id,title,slug,category_id,category_name,status,updated_at")
+    .order("updated_at", { ascending: false })
+    .order("id")
+    .range(...getPageRange(page));
 
   if (params.status && params.status !== "all") {
     query = query.eq("status", params.status);
@@ -28,13 +32,22 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   }
 
   const { data: articles } = await query;
-  const list = (articles ?? []) as unknown as ArticleWithRelations[];
+  const rows = (articles ?? []) as unknown as ArticleWithRelations[];
+  const hasMore = rows.length > ADMIN_PAGE_SIZE;
+  const list = rows.slice(0, ADMIN_PAGE_SIZE);
+  const pageHref = (nextPage: number) => {
+    const search = new URLSearchParams();
+    if (params.status) search.set("status", params.status);
+    if (params.search) search.set("search", params.search);
+    search.set("page", String(nextPage));
+    return `/articles?${search.toString()}`;
+  };
 
   return (
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="Articles"
-        description={`${list.length} article${list.length !== 1 ? "s" : ""}`}
+        description={`Page ${page} · ${list.length}${hasMore ? "+" : ""} articles`}
         actions={
           <Link href="/articles/new">
             <Button size="sm"><Plus className="w-3.5 h-3.5" />New Article</Button>
@@ -139,6 +152,25 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           </table>
         )}
       </div>
+      {(page > 1 || hasMore) && (
+        <nav aria-label="Pagination" className="flex items-center justify-between border-t border-border px-4 py-3">
+          <Link
+            href={pageHref(page - 1)}
+            aria-disabled={page <= 1}
+            className={`rounded-lg border border-border px-3 py-1.5 text-sm ${page <= 1 ? "pointer-events-none opacity-40" : "hover:text-ink"} text-ink-muted`}
+          >
+            Previous
+          </Link>
+          <span className="text-xs text-ink-faint">Page {page}</span>
+          <Link
+            href={pageHref(page + 1)}
+            aria-disabled={!hasMore}
+            className={`rounded-lg border border-border px-3 py-1.5 text-sm ${!hasMore ? "pointer-events-none opacity-40" : "hover:text-ink"} text-ink-muted`}
+          >
+            Next
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

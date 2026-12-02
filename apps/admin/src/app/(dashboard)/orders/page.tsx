@@ -5,6 +5,7 @@ import { ShoppingBag, Github, Download, BookOpen } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { formatDate } from "@/lib/utils";
 import type { OrderWithProduct, OrderStatus, DeliveryType } from "@/lib/types/database";
 
@@ -29,14 +30,17 @@ const DELIVERY_LABEL: Record<DeliveryType, string> = {
 export default function OrdersPage() {
   const [orders, setOrders] = useState<OrderWithProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
 
-  useEffect(() => { fetchOrders(); }, []);
+  useEffect(() => { fetchOrders(page); }, [page]);
 
-  async function fetchOrders() {
+  async function fetchOrders(currentPage: number) {
     setLoading(true);
-    const res = await fetch("/api/orders");
+    const res = await fetch(`/api/orders?page=${currentPage}`);
     const data = await res.json();
     setOrders(Array.isArray(data) ? data : []);
+    setHasMore(res.headers.get("X-Has-More") === "true");
     setLoading(false);
   }
 
@@ -44,7 +48,7 @@ export default function OrdersPage() {
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="Orders"
-        description={`${orders.length} order${orders.length !== 1 ? "s" : ""}`}
+        description={`Page ${page} · ${orders.length} shown${hasMore ? "+" : ""}`}
       />
 
       {loading ? (
@@ -105,6 +109,7 @@ export default function OrdersPage() {
           </table>
         </div>
       )}
+      {!loading && <PaginationControls page={page} hasMore={hasMore} onPageChange={setPage} />}
     </div>
   );
 }

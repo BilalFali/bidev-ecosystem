@@ -22,9 +22,10 @@ function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-const POLL_NORMAL = 15_000;  // 15 s background polling
+const POLL_NORMAL = 60_000;
 const POLL_FAST   =  5_000;  // 5 s after submitting (watch for approval)
 const FAST_TICKS  = 12;      // stay in fast mode for 60 s then relax
+const MAX_POLL_DURATION = 5 * 60_000;
 
 interface Props { slug: string }
 
@@ -33,7 +34,11 @@ export function Comments({ slug }: Props) {
   const [loading,   setLoading]   = useState(true);
   const [fetchErr,  setFetchErr]  = useState(false);
   const fastTicksLeft = useRef(0);
+  const pollingUntil  = useRef(0);
+  const nextCommentPage = useRef(2);
   const timerRef      = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [hasOlderComments, setHasOlderComments] = useState(false);
+  const [loadingOlderComments, setLoadingOlderComments] = useState(false);
 
   // Form
   const [name,    setName]    = useState("");
@@ -44,13 +49,28 @@ export function Comments({ slug }: Props) {
   const [wasAutoApproved, setWasAutoApproved] = useState(false);
   const [formErr,       setFormErr]       = useState("");
 
-  const fetchComments = useCallback(async (silent = false) => {
+  const fetchComments = useCallback(async (silent = false, page = 1, append = false) => {
     if (!silent) setLoading(true);
     try {
-      const r = await fetch(`/api/comments?slug=${encodeURIComponent(slug)}`, { cache: "no-store" });
+      const r = await fetch(`/api/comments?slug=${encodeURIComponent(slug)}&page=${page}`, { cache: "no-store" });
       if (!r.ok) throw new Error("fetch failed");
       const d = await r.json() as { comments: Comment[] };
-      setComments(d.comments ?? []);
+      const pageComments = (d.comments ?? []).reverse();
+      if (page > 1 && append) {
+        setComments((previous) => [...pageComments, ...previous]);
+      } else if (page === 1 && append) {
+        setComments((previous) => {
+          const latestIds = new Set(pageComments.map((comment) => comment.id));
+          return [...previous.filter((comment) => !latestIds.has(comment.id)), ...pageComments];
+        });
+      } else {
+        setComments(pageComments);
+      }
+      if (!append || page > 1) {
+        setHasOlderComments(r.headers.get("X-Has-More") === "true");
+      }
+      if (!append && page === 1) nextCommentPage.current = 2;
+      if (page > 1) nextCommentPage.current = r.headers.get("X-Has-More") === "true" ? page + 1 : page;
       setFetchErr(false);
     } catch {
       if (!silent) setFetchErr(true);
@@ -59,21 +79,29 @@ export function Comments({ slug }: Props) {
     }
   }, [slug]);
 
+  async function loadOlderComments() {
+    if (loadingOlderComments || !hasOlderComments) return;
+    setLoadingOlderComments(true);
+    await fetchComments(true, nextCommentPage.current, true);
+    setLoadingOlderComments(false);
+  }
+
   // Polling loop
   const scheduleNext = useCallback(() => {
+    if (Date.now() >= pollingUntil.current) return;
     const delay = fastTicksLeft.current > 0 ? POLL_FAST : POLL_NORMAL;
     if (fastTicksLeft.current > 0) fastTicksLeft.current--;
 
     timerRef.current = setTimeout(async () => {
-      await fetchComments(true);
-      scheduleNext();
+      if (document.visibilityState !== "hidden") await fetchComments(true, 1, true);
+      if (Date.now() < pollingUntil.current) scheduleNext();
     }, delay);
   }, [fetchComments]);
 
   useEffect(() => {
-    fetchComments(false).then(() => scheduleNext());
+    fetchComments(false);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [fetchComments, scheduleNext]);
+  }, [fetchComments]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -91,10 +119,14 @@ export function Comments({ slug }: Props) {
         setSent(true);
         setWasAutoApproved(data.approved !== false);
         setName(""); setEmail(""); setContent("");
-        // Switch to fast polling so the comment appears quickly after approval
-        fastTicksLeft.current = FAST_TICKS;
-        if (timerRef.current) clearTimeout(timerRef.current);
-        scheduleNext();
+        if (data.approved !== false) {
+          await fetchComments(true, 1, true);
+        } else {
+          fastTicksLeft.current = FAST_TICKS;
+          pollingUntil.current = Date.now() + MAX_POLL_DURATION;
+          if (timerRef.current) clearTimeout(timerRef.current);
+          scheduleNext();
+        }
       } else {
         setFormErr(data.error ?? "Something went wrong.");
       }
@@ -110,7 +142,9 @@ export function Comments({ slug }: Props) {
       <h2 className="text-xl font-bold text-ink mb-6">
         Comments
         {!loading && comments.length > 0 && (
-          <span className="ml-2 text-sm font-normal text-ink-faint">({comments.length})</span>
+          <span className="ml-2 text-sm font-normal text-ink-faint">
+            ({comments.length}{hasOlderComments ? "+" : ""})
+          </span>
         )}
       </h2>
 
@@ -150,6 +184,16 @@ export function Comments({ slug }: Props) {
           ))}
         </div>
       )}
+      {!loading && !fetchErr && hasOlderComments && (
+        <button
+          type="button"
+          onClick={loadOlderComments}
+          disabled={loadingOlderComments}
+          className="mt-4 text-sm text-accent hover:underline disabled:opacity-50"
+        >
+          {loadingOlderComments ? "Loading…" : "Load older comments"}
+        </button>
+      )}
 
       {/* Submit form */}
       <div className="mt-8 rounded-xl border border-border bg-bg-elevated p-5">
@@ -166,7 +210,7 @@ export function Comments({ slug }: Props) {
             <p className="text-sm text-ink-faint max-w-xs mx-auto">
               {wasAutoApproved
                 ? "Your comment is now live. Scroll up to see it."
-                : "It’s pending review and will appear automatically once approved."}
+                : "It’s pending review. We’ll check for approval for a few minutes; refresh later if needed."}
             </p>
             <button
               onClick={() => setSent(false)}

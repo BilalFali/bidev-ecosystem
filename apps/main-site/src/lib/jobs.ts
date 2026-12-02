@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getSupabaseClient } from "./supabase";
 
 export interface Job {
@@ -23,7 +24,7 @@ export interface Job {
   updated_at: string;
 }
 
-export async function getAllJobs(): Promise<Job[]> {
+export const getAllJobs = cache(async function getAllJobs(): Promise<Job[]> {
   const supabase = getSupabaseClient();
   if (!supabase) return [];
 
@@ -41,7 +42,7 @@ export async function getAllJobs(): Promise<Job[]> {
     return [];
   }
   return (data ?? []) as Job[];
-}
+});
 
 export async function getJobBySlug(slug: string): Promise<Job | null> {
   const supabase = getSupabaseClient();

@@ -31,6 +31,21 @@ function serializeJson(value: unknown): string | null {
   return JSON.stringify(value);
 }
 
+async function fetchByIds<T>(
+  db: D1Database,
+  values: string[],
+  createQuery: (placeholders: string) => string
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let index = 0; index < values.length; index += 100) {
+    const batch = values.slice(index, index + 100);
+    const placeholders = batch.map(() => "?").join(", ");
+    const result = await db.prepare(createQuery(placeholders)).bind(...batch).all<T>();
+    rows.push(...(result.results ?? []));
+  }
+  return rows;
+}
+
 function uuid(): string {
   return crypto.randomUUID();
 }
@@ -43,6 +58,7 @@ class D1Query {
   private params: unknown[] = [];
   private orderBy: string[] = [];
   private limitCount?: number;
+  private offsetCount = 0;
   private mode: "select" | "insert" | "upsert" | "delete" = "select";
   private payload?: D1Row | D1Row[];
   private upsertKey?: string;
@@ -79,6 +95,14 @@ class D1Query {
     return this;
   }
   limit(count: number) { this.limitCount = count; return this; }
+  range(from: number, to: number) {
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || to < from) {
+      throw new RangeError("Invalid query range");
+    }
+    this.offsetCount = from;
+    this.limitCount = to - from + 1;
+    return this;
+  }
 
   insert(payload: D1Row | D1Row[]) { this.mode = "insert"; this.payload = payload; return this; }
   upsert(payload: D1Row | D1Row[], options?: { onConflict?: string; ignoreDuplicates?: boolean }) {
@@ -108,38 +132,68 @@ class D1Query {
 
   private async executeRelations(): Promise<D1Row[]> {
     const table = this.physicalTable();
-    let sql = `SELECT * FROM "${table}"`;
+    let columns = this.columns;
+    if (this.table === "articles_with_relations" && columns !== "*") {
+      const virtualColumns = new Set([
+        "category_name",
+        "category_slug",
+        "troubleshooting_category_name",
+        "troubleshooting_category_slug",
+        "tags",
+      ]);
+      const selected = columns.split(",").map((column) => column.trim()).filter((column) => !virtualColumns.has(column));
+      for (const required of ["id", "category_id", "troubleshooting_category_id"]) {
+        if (!selected.includes(required)) selected.push(required);
+      }
+      columns = selected.join(", ");
+    }
+    let sql = `SELECT ${columns} FROM "${table}"`;
     if (this.filters.length) sql += ` WHERE ${this.filters.join(" AND ")}`;
     if (this.orderBy.length) sql += ` ORDER BY ${this.orderBy.join(", ")}`;
-    if (this.limitCount) sql += ` LIMIT ?`;
-    const params = this.limitCount ? [...this.params, this.limitCount] : this.params;
+    if (this.limitCount !== undefined) sql += ` LIMIT ? OFFSET ?`;
+    const params = this.limitCount !== undefined
+      ? [...this.params, this.limitCount, this.offsetCount]
+      : this.params;
     const result = await this.db.prepare(sql).bind(...params).all<D1Row>();
     const rows = (result.results ?? []).map((row) => this.normalizeRow(row));
 
-    if (this.table === "articles_with_relations") {
-      const enriched: D1Row[] = [];
-      for (const article of rows) {
-        const category = article.category_id
-          ? await this.db.prepare("SELECT id, name, slug FROM categories WHERE id = ?").bind(article.category_id).first<D1Row>()
-          : null;
-        const troubleshootingCategory = article.troubleshooting_category_id
-          ? await this.db.prepare("SELECT id, name, slug FROM troubleshooting_categories WHERE id = ?").bind(article.troubleshooting_category_id).first<D1Row>()
-          : null;
-        const articleTags = await this.db.prepare(
-          "SELECT t.id, t.name, t.slug FROM tags t JOIN article_tags at ON at.tag_id = t.id WHERE at.article_id = ?"
-        ).bind(article.id).all<D1Row>();
-        enriched.push({
-          ...article,
-          category_name: category?.name ?? null,
-          category_slug: category?.slug ?? null,
-          troubleshooting_category_name: troubleshootingCategory?.name ?? null,
-          troubleshooting_category_slug: troubleshootingCategory?.slug ?? null,
-          tags: (articleTags.results ?? []).map((tag) => ({ id: tag.id, name: tag.name, slug: tag.slug })),
-        });
-      }
-      return enriched;
+    if (this.table !== "articles_with_relations" || rows.length === 0) return rows;
+
+    const articleIds = rows.map((row) => String(row.id));
+    const categoryIds = [...new Set(rows.map((row) => row.category_id).filter((id): id is string => typeof id === "string"))];
+    const troubleshootingCategoryIds = [...new Set(rows
+      .map((row) => row.troubleshooting_category_id)
+      .filter((id): id is string => typeof id === "string"))];
+
+    const [categories, troubleshootingCategories, tagRows] = await Promise.all([
+      fetchByIds<D1Row>(this.db, categoryIds, (placeholders) =>
+        `SELECT id, name, slug FROM categories WHERE id IN (${placeholders})`),
+      fetchByIds<D1Row>(this.db, troubleshootingCategoryIds, (placeholders) =>
+        `SELECT id, name, slug FROM troubleshooting_categories WHERE id IN (${placeholders})`),
+      fetchByIds<D1Row & { article_id: string }>(this.db, articleIds, (placeholders) =>
+        `SELECT at.article_id, t.id, t.name, t.slug FROM article_tags at JOIN tags t ON t.id = at.tag_id WHERE at.article_id IN (${placeholders})`),
+    ]);
+    const categoryById = new Map(categories.map((category) => [category.id, category]));
+    const troubleshootingCategoryById = new Map(troubleshootingCategories.map((category) => [category.id, category]));
+    const tagsByArticle = new Map<string, D1Row[]>();
+    for (const tag of tagRows) {
+      const current = tagsByArticle.get(tag.article_id) ?? [];
+      current.push({ id: tag.id, name: tag.name, slug: tag.slug });
+      tagsByArticle.set(tag.article_id, current);
     }
-    return rows;
+
+    return rows.map((article) => {
+      const category = categoryById.get(article.category_id);
+      const troubleshootingCategory = troubleshootingCategoryById.get(article.troubleshooting_category_id);
+      return {
+        ...article,
+        category_name: category?.name ?? null,
+        category_slug: category?.slug ?? null,
+        troubleshooting_category_name: troubleshootingCategory?.name ?? null,
+        troubleshooting_category_slug: troubleshootingCategory?.slug ?? null,
+        tags: tagsByArticle.get(String(article.id)) ?? [],
+      };
+    });
   }
 
   private preparePayload(row: D1Row): D1Row {
@@ -162,6 +216,7 @@ class D1Query {
       return [];
     }
 
+    const writtenRows: D1Row[] = [];
     for (const raw of rows) {
       const row = this.preparePayload(raw);
       const columns = Object.keys(row);
@@ -177,12 +232,13 @@ class D1Query {
         }
       }
       await this.db.prepare(sql).bind(...columns.map((c) => row[c])).run();
+      writtenRows.push(row);
     }
-    return rows.map((row) => this.normalizeRow(row));
+    return writtenRows.map((row) => this.normalizeRow(row));
   }
 
   async maybeSingle(): Promise<{ data: D1Row | null; error: unknown | null }> {
-    const rows = await this.executeRelations();
+    const rows = this.mode === "select" ? await this.executeRelations() : await this.executeWrite();
     return { data: rows[0] ?? null, error: null };
   }
   async single(): Promise<{ data: D1Row | null; error: unknown | null }> {

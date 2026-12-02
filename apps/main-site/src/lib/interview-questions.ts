@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getSupabaseClient } from "./supabase";
 import {
   type Difficulty,
@@ -54,7 +55,7 @@ function dbRowToQuestion(r: DbRow): InterviewQuestion {
 const DB_COLUMNS =
   "slug,question,category,tags,difficulty,short_answer,explanation,code_language,code_example,common_mistakes,interview_tips,related_slugs,related_article_slugs,related_tool_slugs";
 
-export async function getAllInterviewQuestions(): Promise<InterviewQuestion[]> {
+export const getAllInterviewQuestions = cache(async function getAllInterviewQuestions(): Promise<InterviewQuestion[]> {
   const supabase = getSupabaseClient();
   if (!supabase) return FALLBACK_QUESTIONS;
 
@@ -66,7 +67,7 @@ export async function getAllInterviewQuestions(): Promise<InterviewQuestion[]> {
 
   if (error || !data || data.length === 0) return FALLBACK_QUESTIONS;
   return (data as DbRow[]).map(dbRowToQuestion);
-}
+});
 
 export async function getInterviewQuestionBySlug(slug: string): Promise<InterviewQuestion | undefined> {
   const all = await getAllInterviewQuestions();

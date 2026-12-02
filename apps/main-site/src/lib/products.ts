@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getSupabaseClient } from "./supabase";
 export type {
   ProductCategory,
@@ -12,7 +13,7 @@ export { CATEGORY_LABELS, CATEGORY_ICONS, formatPrice } from "./products-config"
 
 import type { Product, ProductCategory, ProductImage, ProductFaq } from "./products-config";
 
-export async function getAllProducts(): Promise<Product[]> {
+export const getAllProducts = cache(async function getAllProducts(): Promise<Product[]> {
   const supabase = getSupabaseClient();
   if (!supabase) return [];
 
@@ -29,7 +30,7 @@ export async function getAllProducts(): Promise<Product[]> {
     return [];
   }
   return (data ?? []) as Product[];
-}
+});
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const supabase = getSupabaseClient();

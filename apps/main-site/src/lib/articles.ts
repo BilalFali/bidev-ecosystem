@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getAllPosts, getPostBySlug } from "./mdx";
 import { getSupabaseClient } from "./supabase";
 import type { Post } from "@bidev/shared";
@@ -108,7 +109,7 @@ function dbRowToArticle(a: DbRow): Article {
   };
 }
 
-export async function getAllArticles(): Promise<Article[]> {
+export const getAllArticles = cache(async function getAllArticles(): Promise<Article[]> {
   const mdxPosts: Article[] = getAllPosts().map((p) => ({ ...p, source: "mdx" as const, isTroubleshooting: false }));
 
   const supabase = getSupabaseClient();
@@ -131,7 +132,7 @@ export async function getAllArticles(): Promise<Article[]> {
   return [...filteredMdx, ...dbArticles].sort(
     (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
   );
-}
+});
 
 export async function getArticleBySlug(slug: string): Promise<Article | null> {
   const supabase = getSupabaseClient();

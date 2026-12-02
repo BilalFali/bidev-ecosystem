@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getPage, getPageRange, pageResponse } from "@/lib/pagination";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -9,11 +10,15 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const status = searchParams.get("status");
   const search = searchParams.get("search");
+  const page = getPage(searchParams);
+  const range = getPageRange(page);
 
   let query = supabase
     .from("articles_with_relations")
     .select("*")
-    .order("updated_at", { ascending: false });
+    .order("updated_at", { ascending: false })
+    .order("id")
+    .range(...range);
 
   if (status && status !== "all") query = query.eq("status", status);
   if (search) query = query.ilike("title", `%${search}%`);
@@ -21,7 +26,7 @@ export async function GET(req: NextRequest) {
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  return NextResponse.json(data);
+  return pageResponse(data ?? [], page);
 }
 
 export async function POST(req: NextRequest) {

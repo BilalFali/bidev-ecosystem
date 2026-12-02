@@ -55,8 +55,11 @@ async function resolveTagIds(tagNames: string[]): Promise<string[]> {
 }
 
 export async function slugExists(slug: string): Promise<boolean> {
-  const rows = await d1Query<{ count: number }>("SELECT COUNT(*) AS count FROM articles WHERE slug = ?", [slug]);
-  return (rows[0]?.count ?? 0) > 0;
+  const rows = await d1Query<{ found: number }>(
+    "SELECT 1 AS found FROM articles WHERE slug = ? LIMIT 1",
+    [slug]
+  );
+  return rows.length > 0;
 }
 
 export async function saveDraft(article: GeneratedArticle): Promise<string> {

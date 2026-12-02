@@ -14,23 +14,24 @@ async function getStats() {
   try {
     const supabase = await createClient();
     const [
-      { count: total },
-      { count: published },
-      { count: draft },
+      { data: articleStats },
       { data: recentArticles },
       { count: mediaCount },
     ] = await Promise.all([
-      supabase.from("articles").select("*", { count: "exact", head: true }),
-      supabase.from("articles").select("*", { count: "exact", head: true }).eq("status", "published"),
-      supabase.from("articles").select("*", { count: "exact", head: true }).eq("status", "draft"),
+      supabase.from("articles").select(
+        "COUNT(*) AS total, " +
+        "COALESCE(SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END), 0) AS published, " +
+        "COALESCE(SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END), 0) AS draft"
+      ),
       supabase.from("articles_with_relations").select("*").order("updated_at", { ascending: false }).limit(6),
       supabase.from("media").select("*", { count: "exact", head: true }),
     ]);
+    const counts = articleStats?.[0] as { total?: number; published?: number; draft?: number } | undefined;
 
     return {
-      total: total ?? 0,
-      published: published ?? 0,
-      draft: draft ?? 0,
+      total: counts?.total ?? 0,
+      published: counts?.published ?? 0,
+      draft: counts?.draft ?? 0,
       media: mediaCount ?? 0,
       recentArticles: (recentArticles ?? []) as unknown as ArticleWithRelations[],
     };

@@ -5,6 +5,7 @@ import { Github, Copy, Check } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { formatDate } from "@/lib/utils";
 import type { GithubAccessRequest, GithubAccessStatus } from "@/lib/types/database";
 
@@ -17,16 +18,19 @@ const STATUS_VARIANT: Record<GithubAccessStatus, "warning" | "muted" | "success"
 export default function GithubAccessPage() {
   const [requests, setRequests] = useState<GithubAccessRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
-  useEffect(() => { fetchRequests(); }, []);
+  useEffect(() => { fetchRequests(page); }, [page]);
 
-  async function fetchRequests() {
+  async function fetchRequests(currentPage: number) {
     setLoading(true);
-    const res = await fetch("/api/github-access");
+    const res = await fetch(`/api/github-access?page=${currentPage}`);
     const data = await res.json();
     setRequests(Array.isArray(data) ? data : []);
+    setHasMore(res.headers.get("X-Has-More") === "true");
     setLoading(false);
   }
 
@@ -54,7 +58,7 @@ export default function GithubAccessPage() {
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="GitHub Access"
-        description={`${requests.filter((r) => r.status === "pending").length} pending`}
+        description={`Page ${page} · ${requests.filter((r) => r.status === "pending").length} pending`}
       />
 
       {loading ? (
@@ -140,6 +144,7 @@ export default function GithubAccessPage() {
           </table>
         </div>
       )}
+      {!loading && <PaginationControls page={page} hasMore={hasMore} onPageChange={setPage} />}
     </div>
   );
 }

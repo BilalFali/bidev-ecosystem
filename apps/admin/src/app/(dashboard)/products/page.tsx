@@ -7,6 +7,7 @@ import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { formatDate } from "@/lib/utils";
 import type { Product, ProductStatus } from "@/lib/types/database";
 
@@ -24,14 +25,17 @@ const CATEGORY_LABEL: Record<string, string> = {
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
 
-  useEffect(() => { fetchProducts(); }, []);
+  useEffect(() => { fetchProducts(page); }, [page]);
 
-  async function fetchProducts() {
+  async function fetchProducts(currentPage: number) {
     setLoading(true);
-    const res = await fetch("/api/products");
+    const res = await fetch(`/api/products?page=${currentPage}`);
     const data = await res.json();
     setProducts(Array.isArray(data) ? data : []);
+    setHasMore(res.headers.get("X-Has-More") === "true");
     setLoading(false);
   }
 
@@ -45,7 +49,7 @@ export default function ProductsPage() {
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="Products"
-        description={`${products.length} product${products.length !== 1 ? "s" : ""}`}
+        description={`Page ${page} · ${products.length} shown${hasMore ? "+" : ""}`}
         actions={
           <Link href="/products/new">
             <Button size="sm"><Plus className="w-3.5 h-3.5" />New Product</Button>
@@ -114,6 +118,7 @@ export default function ProductsPage() {
           </table>
         </div>
       )}
+      {!loading && <PaginationControls page={page} hasMore={hasMore} onPageChange={setPage} />}
     </div>
   );
 }

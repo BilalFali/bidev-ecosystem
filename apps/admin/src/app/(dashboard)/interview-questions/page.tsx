@@ -7,6 +7,7 @@ import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { formatDate } from "@/lib/utils";
 import type { InterviewQuestion, InterviewQuestionStatus } from "@/lib/types/database";
 
@@ -18,15 +19,26 @@ const STATUS_VARIANT: Record<InterviewQuestionStatus, "success" | "warning"> = {
 export default function InterviewQuestionsPage() {
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  useEffect(() => { fetchQuestions(); }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  async function fetchQuestions() {
+  useEffect(() => { fetchQuestions(page, debouncedSearch); }, [page, debouncedSearch]);
+
+  async function fetchQuestions(currentPage: number, currentSearch: string) {
     setLoading(true);
-    const res = await fetch("/api/interview-questions");
+    const params = new URLSearchParams({ page: String(currentPage) });
+    if (currentSearch) params.set("search", currentSearch);
+    const res = await fetch(`/api/interview-questions?${params.toString()}`);
     const data = await res.json();
     setQuestions(Array.isArray(data) ? data : []);
+    setHasMore(res.headers.get("X-Has-More") === "true");
     setLoading(false);
   }
 
@@ -36,15 +48,11 @@ export default function InterviewQuestionsPage() {
     setQuestions((prev) => prev.filter((q) => q.id !== id));
   }
 
-  const filtered = search.trim()
-    ? questions.filter((q) => q.question.toLowerCase().includes(search.trim().toLowerCase()))
-    : questions;
-
   return (
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="Interview Questions"
-        description={`${questions.length} question${questions.length !== 1 ? "s" : ""}`}
+        description={`Page ${page} · ${questions.length} shown${hasMore ? "+" : ""}`}
         actions={
           <Link href="/interview-questions/new">
             <Button size="sm"><Plus className="w-3.5 h-3.5" />New Question</Button>
@@ -52,10 +60,10 @@ export default function InterviewQuestionsPage() {
         }
       />
 
-      {questions.length > 0 && (
+      {(
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search questions…"
           className="w-full mb-4 px-3 py-2 rounded-lg bg-bg-elevated border border-border text-sm text-ink placeholder:text-ink-faint outline-none focus:border-accent transition-colors"
         />
@@ -63,11 +71,11 @@ export default function InterviewQuestionsPage() {
 
       {loading ? (
         <div className="flex justify-center py-16"><Spinner size="lg" /></div>
-      ) : filtered.length === 0 ? (
+      ) : questions.length === 0 ? (
         <div className="py-16 text-center">
           <HelpCircle className="w-8 h-8 text-ink-faint mx-auto mb-3" />
           <p className="text-sm text-ink-muted">
-            {questions.length === 0 ? "No interview questions yet." : "No questions match your search."}
+            {debouncedSearch ? "No questions match your search." : "No interview questions yet."}
           </p>
         </div>
       ) : (
@@ -84,7 +92,7 @@ export default function InterviewQuestionsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filtered.map((q) => (
+              {questions.map((q) => (
                 <tr key={q.id} className="hover:bg-bg-card/50 transition-colors group">
                   <td className="px-5 py-3.5 max-w-sm">
                     <p className="text-sm font-medium text-ink line-clamp-1">{q.question}</p>
@@ -123,6 +131,7 @@ export default function InterviewQuestionsPage() {
           </table>
         </div>
       )}
+      {!loading && <PaginationControls page={page} hasMore={hasMore} onPageChange={setPage} />}
     </div>
   );
 }

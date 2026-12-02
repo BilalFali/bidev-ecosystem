@@ -6,6 +6,7 @@ import { Upload, Trash2, Copy, Check, Image as ImageIcon } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { formatBytes, formatDate } from "@/lib/utils";
 import { uploadFile, validateImageFile } from "@/lib/upload";
 import type { MediaFile } from "@/lib/types/database";
@@ -13,18 +14,21 @@ import type { MediaFile } from "@/lib/types/database";
 export default function MediaPage() {
   const [files,     setFiles]     = useState<MediaFile[]>([]);
   const [loading,   setLoading]   = useState(true);
+  const [page,      setPage]      = useState(1);
+  const [hasMore,   setHasMore]   = useState(false);
   const [uploading, setUploading] = useState(false);
   const [copied,    setCopied]    = useState<string | null>(null);
   const [dragging,  setDragging]  = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { fetchMedia(); }, []);
+  useEffect(() => { fetchMedia(page); }, [page]);
 
-  async function fetchMedia() {
+  async function fetchMedia(currentPage: number) {
     setLoading(true);
-    const response = await fetch("/api/media");
+    const response = await fetch(`/api/media?page=${currentPage}`);
     const body = await response.json().catch(() => ({ files: [] }));
     setFiles((body.files ?? []) as unknown as MediaFile[]);
+    setHasMore(response.headers.get("X-Has-More") === "true");
     setLoading(false);
   }
 
@@ -34,7 +38,7 @@ export default function MediaPage() {
     setUploading(true);
     try {
       await uploadFile(file, "media");
-      await fetchMedia();
+      await fetchMedia(page);
     } finally {
       setUploading(false);
     }
@@ -61,7 +65,7 @@ export default function MediaPage() {
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="Media Library"
-        description={`${files.length} file${files.length !== 1 ? "s" : ""}`}
+        description={`Page ${page} · ${files.length} shown${hasMore ? "+" : ""}`}
         actions={
           <Button size="sm" onClick={() => inputRef.current?.click()} loading={uploading}>
             <Upload className="w-3.5 h-3.5" />
@@ -135,6 +139,7 @@ export default function MediaPage() {
           ))}
         </div>
       )}
+      {!loading && <PaginationControls page={page} hasMore={hasMore} onPageChange={setPage} />}
     </div>
   );
 }

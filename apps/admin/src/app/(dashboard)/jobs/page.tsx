@@ -7,6 +7,7 @@ import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { formatDate } from "@/lib/utils";
 import type { Job, JobStatus } from "@/lib/types/database";
 
@@ -19,14 +20,17 @@ const STATUS_VARIANT: Record<JobStatus, "success" | "warning" | "muted"> = {
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
 
-  useEffect(() => { fetchJobs(); }, []);
+  useEffect(() => { fetchJobs(page); }, [page]);
 
-  async function fetchJobs() {
+  async function fetchJobs(currentPage: number) {
     setLoading(true);
-    const res = await fetch("/api/jobs");
+    const res = await fetch(`/api/jobs?page=${currentPage}`);
     const data = await res.json();
     setJobs(Array.isArray(data) ? data : []);
+    setHasMore(res.headers.get("X-Has-More") === "true");
     setLoading(false);
   }
 
@@ -40,7 +44,7 @@ export default function JobsPage() {
     <div className="max-w-5xl mx-auto animate-fade-in">
       <DashboardHeader
         title="Jobs"
-        description={`${jobs.length} job${jobs.length !== 1 ? "s" : ""}`}
+        description={`Page ${page} · ${jobs.length} shown${hasMore ? "+" : ""}`}
         actions={
           <Link href="/jobs/new">
             <Button size="sm"><Plus className="w-3.5 h-3.5" />New Job</Button>
@@ -107,6 +111,7 @@ export default function JobsPage() {
           </table>
         </div>
       )}
+      {!loading && <PaginationControls page={page} hasMore={hasMore} onPageChange={setPage} />}
     </div>
   );
 }
