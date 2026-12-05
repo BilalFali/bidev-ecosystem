@@ -1,6 +1,8 @@
 ﻿import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 
+export const revalidate = 86400;
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const title = searchParams.get("title") ?? "bidev.dev";
@@ -31,6 +33,10 @@ export async function GET(req: NextRequest) {
         </div>
       </div>
     ),
-    { width: 1200, height: 630 }
+    {
+      width: 1200,
+      height: 630,
+      headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" },
+    }
   );
 }
