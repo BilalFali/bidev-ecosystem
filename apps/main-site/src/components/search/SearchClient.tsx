@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Search as SearchIcon } from "lucide-react";
+import { Search as SearchIcon, X } from "lucide-react";
 
 export interface SearchItem {
   type: "Article" | "Troubleshooting" | "Tool" | "Snippet" | "Question" | "Resource";
@@ -27,33 +27,92 @@ const TYPE_STYLES: Record<SearchItem["type"], string> = {
 
 export function SearchClient({ items }: { items: SearchItem[] }) {
   const params = useSearchParams();
+  const router = useRouter();
   const [query, setQuery] = useState(params.get("q") ?? "");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) {
+      router.replace("/search", { scroll: false });
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      router.replace(`/search?q=${encodeURIComponent(q)}`, { scroll: false });
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [query, router]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return items.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.keywords?.toLowerCase().includes(q)
-    ).slice(0, 60);
+    const terms = query
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (terms.length === 0) return [];
+
+    return items
+      .map((item) => {
+        const title = item.title.toLowerCase();
+        const description = item.description.toLowerCase();
+        const category = item.category.toLowerCase();
+        const keywords = item.keywords?.toLowerCase() ?? "";
+        let score = 0;
+
+        for (const term of terms) {
+          if (title === term) score += 40;
+          if (title.includes(term)) score += 12;
+          if (category.includes(term)) score += 8;
+          if (keywords.includes(term)) score += 6;
+          if (description.includes(term)) score += 3;
+        }
+
+        return { item, score };
+      })
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 60)
+      .map(({ item }) => item);
   }, [items, query]);
 
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-14">
       <h1 className="text-3xl font-bold text-ink mb-6">Search</h1>
 
-      <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-bg-card border border-border focus-within:border-accent transition-colors mb-8">
+      <div
+        role="search"
+        className="flex items-center gap-2 px-4 py-3 rounded-xl bg-bg-card border border-border focus-within:border-accent transition-colors mb-8"
+      >
         <SearchIcon className="w-4 h-4 text-ink-faint shrink-0" />
         <input
+          ref={inputRef}
           autoFocus
+          type="search"
+          aria-label="Search BiDev"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && query) {
+              setQuery("");
+              inputRef.current?.focus();
+            }
+          }}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search articles, errors, tools, snippets, interview questions, resources…"
           className="flex-1 bg-transparent text-sm text-ink placeholder:text-ink-faint outline-none"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+            aria-label="Clear search"
+            className="rounded p-1 text-ink-faint hover:text-ink"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       {query.trim() === "" ? (

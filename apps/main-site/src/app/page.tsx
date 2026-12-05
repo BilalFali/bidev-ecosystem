@@ -4,7 +4,6 @@ import { getAllBlogArticles } from "@/lib/articles";
 import { slugify } from "@/lib/utils";
 import { TOOLS, type Tool } from "@/lib/tools";
 import { RESOURCES, RESOURCE_CATEGORIES, RESOURCE_CATEGORY_ICONS, RESOURCE_CATEGORY_FALLBACK_ICON } from "@/lib/resources";
-import { LEARN_CATEGORIES } from "@/lib/learn";
 import { getFeaturedTroubleshooting } from "@/lib/troubleshooting";
 import { getAllInterviewQuestions, INTERVIEW_CATEGORIES, DIFFICULTIES } from "@/lib/interview-questions";
 import { getAllProducts, formatPrice } from "@/lib/products";
@@ -69,26 +68,6 @@ export default async function HomePage() {
       </section>
 
       <TrustStrip />
-
-      {/* LEARN FLUTTER */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10">
-        <SectionHeading eyebrow="learn" title="Learn Flutter" href="/learn" linkLabel="See all topics" />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {LEARN_CATEGORIES.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/learn/${cat.slug}`}
-              className="group flex gap-4 p-5 rounded-xl border border-border bg-bg-card hover:border-accent/40 transition-colors"
-            >
-              <cat.icon className="w-5 h-5 text-accent shrink-0 mt-0.5" strokeWidth={1.75} />
-              <div className="flex flex-col gap-1.5 min-w-0">
-                <h3 className="font-semibold text-ink group-hover:text-accent-light transition-colors text-sm">{cat.name}</h3>
-                <p className="text-xs text-ink-faint leading-relaxed line-clamp-2">{cat.intro}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
 
       {/* SOLVE A PROBLEM */}
       {problemGuides.length > 0 && (

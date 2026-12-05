@@ -1,12 +1,14 @@
 ﻿import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
-import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
+import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
 import { WebVitals } from "@/components/analytics/WebVitals";
 import { websiteJsonLd, personJsonLd, organizationJsonLd } from "@bidev/shared";
+
+export const revalidate = 60;
 
 // Set NEXT_PUBLIC_ADS_ENABLED=false to disable every AdSense script (consent,
 // Funding Choices CMP, Auto Ads) sitewide — e.g. while an AdSense application
@@ -32,7 +34,7 @@ const mono = JetBrains_Mono({
   preload: false,
 });
 
-const SITE_URL  = "https://bidev.dev";
+const SITE_URL  = "https://www.bidev.dev";
 const SITE_NAME = "BiDev";
 
 export const metadata: Metadata = {
@@ -171,11 +173,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
 
       <body className="bg-bg text-ink min-h-screen flex flex-col antialiased pb-16 md:pb-0">
+        <a
+          href="#main-content"
+          className="sr-only fixed left-4 top-3 z-[100] rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white focus:not-sr-only"
+        >
+          Skip to main content
+        </a>
+        <AnnouncementBanner />
         <Header />
-        <main className="flex-1">{children}</main>
+        <main id="main-content" className="flex-1">{children}</main>
         <Footer />
         {GA_ID && <WebVitals />}
-        <Analytics />
 
         {/* AdSense Auto Ads — lazyOnload so ads never block LCP/FID */}
         {ADSENSE_ID && (
@@ -187,28 +195,34 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         )}
 
-        {/* Google Analytics 4 */}
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-          strategy="lazyOnload"
-        />
-        <Script id="gtag-init" strategy="lazyOnload">
+        {/* Load measurement scripts after interaction or 10 seconds idle. */}
+        <Script id="deferred-analytics" strategy="lazyOnload">
           {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${GA_ID}', { send_page_view: true });
-          `}
-        </Script>
-
-        {/* Microsoft Clarity */}
-        <Script id="clarity-init" strategy="lazyOnload">
-          {`
-            (function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window,document,"clarity","script","${CLARITY_ID}");
+            (function () {
+              var loaded = false;
+              function loadAnalytics() {
+                if (loaded) return;
+                loaded = true;
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                window.gtag = gtag;
+                gtag('js', new Date());
+                gtag('config', '${GA_ID}', { send_page_view: true });
+                var ga = document.createElement('script');
+                ga.async = true;
+                ga.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_ID}';
+                document.head.appendChild(ga);
+                (function(c,l,a,r,i,t,y){
+                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                })(window,document,"clarity","script","${CLARITY_ID}");
+              }
+              ['pointerdown','keydown','touchstart'].forEach(function (event) {
+                window.addEventListener(event, loadAnalytics, { once: true, passive: true });
+              });
+              window.setTimeout(loadAnalytics, 10000);
+            })();
           `}
         </Script>
       </body>

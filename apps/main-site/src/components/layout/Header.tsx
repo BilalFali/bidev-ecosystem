@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/Button";
 
 const NAV = [
   { label: "Articles", href: "/blog" },
-  { label: "Learn", href: "/learn" },
   { label: "Troubleshooting", href: "/troubleshooting" },
   { label: "Tools", href: "/tools" },
   { label: "UI Examples", href: "/ui-examples" },
@@ -58,7 +57,10 @@ export function Header() {
         e.preventDefault();
         setSearching(true);
       }
-      if (e.key === "Escape") setSearching(false);
+      if (e.key === "Escape") {
+        setSearching(false);
+        setOpen(false);
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -147,6 +149,7 @@ export function Header() {
                 className="p-2 rounded-lg text-ink-muted hover:text-ink hover:bg-bg-elevated transition-colors"
                 aria-label="Toggle menu"
                 aria-expanded={open}
+                aria-controls="mobile-main-menu"
               >
                 {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
@@ -173,7 +176,7 @@ export function Header() {
         </div>
 
         {open && (
-          <div className="md:hidden border-t border-border bg-bg-card">
+          <div id="mobile-main-menu" className="md:hidden border-t border-border bg-bg-card">
             <nav aria-label="Menu" className="flex flex-col p-3 gap-0.5">
               {NAV.map((item) => (
                 <Link

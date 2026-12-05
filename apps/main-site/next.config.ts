@@ -5,7 +5,6 @@ initOpenNextCloudflareForDev();
 
 const nextConfig: NextConfig = {
   output:          "standalone",
-  eslint:         { ignoreDuringBuilds: true },
   typescript:     { ignoreBuildErrors: false },
   poweredByHeader: false,
   compress:        true,
@@ -21,6 +20,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "raw.githubusercontent.com" },
       { protocol: "https", hostname: "github.com" },
       { protocol: "https", hostname: "*.r2.dev" },
+      { protocol: "https", hostname: "*.supabase.co" },
     ],
   },
 

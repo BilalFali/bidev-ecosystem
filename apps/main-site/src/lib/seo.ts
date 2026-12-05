@@ -1,7 +1,7 @@
 ﻿import type { Metadata } from "next";
 import type { Post } from "@bidev/shared";
 
-const SITE_URL  = "https://bidev.dev";
+const SITE_URL  = "https://www.bidev.dev";
 const SITE_NAME = "BiDev";
 const AUTHOR    = "Bilal Fali";
 
@@ -10,11 +10,21 @@ function truncateDesc(text: string, max = 155): string {
   return text.slice(0, max - 1).replace(/[,.:;!?\s]+$/, "") + "…";
 }
 
+function normalizeArticleText(value: string | null | undefined): string {
+  if (!value) return "";
+  return value
+    .replace(/\uFFFD/g, "–")
+    .replace(/\s*–\s*/g, " – ")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 export function postMetadata(post: Post): Metadata {
   const image       = post.image ?? `${SITE_URL}/og.png`;
-  const description = truncateDesc(post.summary);
+  const title       = normalizeArticleText(post.title);
+  const description = truncateDesc(normalizeArticleText(post.summary));
   return {
-    title: post.title,
+    title,
     description,
     alternates: { canonical: `${SITE_URL}/blog/${post.slug}` },
     keywords: post.tags,
@@ -22,7 +32,7 @@ export function postMetadata(post: Post): Metadata {
     openGraph: {
       type: "article",
       url: `${SITE_URL}/blog/${post.slug}`,
-      title: post.title,
+      title,
       description,
       publishedTime: post.publishedAt,
       modifiedTime:  post.updatedAt ?? post.publishedAt,
@@ -33,7 +43,7 @@ export function postMetadata(post: Post): Metadata {
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
+      title,
       description,
       images: [image],
       creator: "@bidev97",

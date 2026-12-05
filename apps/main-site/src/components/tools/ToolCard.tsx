@@ -13,7 +13,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
         </span>
         <div className="flex gap-1.5">
           {tool.isNew && (
-            <span className="text-[10px] font-mono px-1.5 py-1 rounded bg-accent/15 text-accent border border-accent/25">
+            <span className="text-[10px] font-mono px-1.5 py-1 rounded bg-accent/15 text-accent-light border border-accent/25">
               new
             </span>
           )}

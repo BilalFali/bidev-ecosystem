@@ -69,14 +69,24 @@ type DbRow = {
   related_guides: string[] | null;
 };
 
+function normalizeArticleText(value: string | null | undefined): string {
+  if (!value) return "";
+  return value
+    .replace(/\uFFFD/g, "–")
+    .replace(/\s*–\s*/g, " – ")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+\n/g, "\n")
+    .trim();
+}
+
 function dbRowToArticle(a: DbRow): Article {
   const rawTags = a.tags ?? [];
   const tags = rawTags.map((t) => t.name);
 
   return {
     slug:         a.slug,
-    title:        a.title,
-    summary:      a.excerpt ?? "",
+    title:        normalizeArticleText(a.title),
+    summary:      normalizeArticleText(a.excerpt),
     publishedAt:  a.published_at ?? a.created_at,
     updatedAt:    a.updated_at,
     image:        a.cover_url ?? undefined,
@@ -84,7 +94,7 @@ function dbRowToArticle(a: DbRow): Article {
     author:       "Bilal Fali",
     readingTime:  a.reading_time ?? 5,
     draft:        false,
-    content:      a.content,
+    content:      normalizeArticleText(a.content),
     source:       "db",
     category:     a.category_name ?? undefined,
     categorySlug: a.category_slug ?? undefined,
@@ -176,14 +186,32 @@ export async function getAllBlogArticles(): Promise<Article[]> {
  */
 export async function getRelatedArticles(current: Article, limit = 3): Promise<Article[]> {
   const all = await getAllArticles();
+  const currentTags = new Set(current.tags.map((tag) => tag.trim().toLowerCase()));
+
   return all
     .filter((a) => a.slug !== current.slug && !a.isTroubleshooting)
     .map((a) => ({
       article: a,
-      score: a.tags.filter((t) => current.tags.includes(t)).length,
+      tagScore: a.tags.reduce(
+        (score, tag) => score + (currentTags.has(tag.trim().toLowerCase()) ? 1 : 0),
+        0,
+      ),
+      categoryScore:
+        current.categorySlug &&
+        a.categorySlug &&
+        current.categorySlug.toLowerCase() === a.categorySlug.toLowerCase()
+          ? 1
+          : 0,
     }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
+    .filter((x) => x.tagScore > 0 || x.categoryScore > 0)
+    .sort((a, b) => {
+      const scoreDiff =
+        (b.tagScore * 2 + b.categoryScore) -
+        (a.tagScore * 2 + a.categoryScore);
+      if (scoreDiff !== 0) return scoreDiff;
+      return new Date(b.article.publishedAt).getTime() -
+        new Date(a.article.publishedAt).getTime();
+    })
     .slice(0, limit)
     .map((x) => x.article);
 }

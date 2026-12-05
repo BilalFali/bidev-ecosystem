@@ -1,6 +1,6 @@
 ﻿import { getAllArticles } from "@/lib/articles";
 
-const BASE = "https://bidev.dev";
+const BASE = "https://www.bidev.dev";
 const SITE = "bidev.dev";
 
 export const revalidate = 3600;

@@ -33,7 +33,7 @@ import { TOOLS } from "@/lib/tools";
 export const revalidate  = 60;
 export const dynamicParams = true;
 
-const SITE_URL  = "https://bidev.dev";
+const SITE_URL  = "https://www.bidev.dev";
 const SITE_NAME = "BiDev";
 
 export async function generateStaticParams() {
@@ -163,6 +163,7 @@ export default async function BlogPostPage({
           postUrl={postUrl}
           relatedProblems={relatedProblems}
           relatedGuides={relatedGuides}
+          relatedTool={relatedTool}
         />
       </>
     );

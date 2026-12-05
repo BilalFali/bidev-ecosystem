@@ -37,7 +37,7 @@ export default async function FlutterPage() {
         </h1>
         <p className="text-ink-muted max-w-2xl mx-auto">
           Production-ready Flutter tutorials covering clean architecture, Firebase, state management,
-          and real app patterns — written by a developer who ships apps used by 100K+ users.
+          deployment, and practical app-development patterns.
         </p>
       </div>
 

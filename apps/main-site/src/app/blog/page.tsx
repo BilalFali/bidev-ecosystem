@@ -7,7 +7,6 @@ import { formatDate } from "@/lib/utils";
 import { pageMetadata, SITE_CONFIG } from "@/lib/seo";
 import { collectionPageJsonLd } from "@bidev/shared";
 import { AdSlot } from "@bidev/ui";
-import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export const revalidate = 60;
@@ -58,30 +57,25 @@ export default async function BlogPage({
     : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
       {collectionSchema && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }} />
       )}
 
       {/* Header */}
-      <div className="mb-12">
-        <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-4">Developer Blog</h1>
-        <p className="text-ink-muted max-w-xl mb-4">
+      <div className="mb-10">
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-ink mb-4">Developer Blog</h1>
+        <p className="text-ink-muted max-w-2xl mb-5">
           Flutter tutorials, Firebase guides, mobile dev patterns, and AI tools — written for developers who ship.
         </p>
-        {/* Same inline-command vocabulary as the tools page's "runs
-            client-side" indicator, so the article count reads as a real
-            directory listing rather than a stray stat. */}
-        <p className="inline-flex items-center gap-2 text-xs font-mono text-ink-faint">
-          <span aria-hidden="true">$</span> ls articles/
-          <span className="text-accent-light">{allArticles.length}</span> files,
-          <span className="text-accent-light">{allTags.length}</span> tags
+        <p className="text-xs text-ink-faint">
+          {allArticles.length} articles <span aria-hidden="true">·</span> {allTags.length} topics
         </p>
       </div>
 
       {/* Search */}
       <form className="mb-8" method="GET">
-        <div className="flex gap-3 max-w-lg">
+        <div className="flex gap-3 max-w-2xl">
           <input
             name="q"
             defaultValue={q}
@@ -95,118 +89,131 @@ export default async function BlogPage({
       {/* Top Ad */}
       <AdSlot type="banner" className="mb-10" />
 
-      <div className="flex flex-col lg:flex-row gap-12">
-        {/* Posts */}
-        <div className="flex-1 min-w-0">
-          {/* Tag filter pills */}
-          <div className="flex flex-wrap gap-2 mb-8">
-            <Link
-              href="/blog"
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                !activeTag ? "bg-accent text-bg border-accent" : "bg-bg-card border-border text-ink-muted hover:border-border-strong"
-              }`}
-            >
-              All
-            </Link>
-            {allTags.map(({ tag, count }) => (
-              <Link
-                key={tag}
-                href={`/blog?tag=${encodeURIComponent(tag)}`}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                  activeTag.toLowerCase() === tag.toLowerCase()
-                    ? "bg-accent text-bg border-accent"
-                    : "bg-bg-card border-border text-ink-muted hover:border-border-strong"
-                }`}
-              >
-                {tag} <span className="opacity-60">({count})</span>
-              </Link>
-            ))}
-          </div>
+      {/* Topic filters */}
+      <div className="flex flex-wrap gap-x-5 gap-y-2 border-b border-border pb-5 mb-2">
+        <Link
+          href="/blog"
+          aria-current={!activeTag ? "page" : undefined}
+          className={`text-sm transition-colors ${
+            !activeTag ? "font-semibold text-accent-light" : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          All articles
+        </Link>
+        {allTags.map(({ tag }) => (
+          <Link
+            key={tag}
+            href={`/blog?tag=${encodeURIComponent(tag)}`}
+            aria-current={activeTag.toLowerCase() === tag.toLowerCase() ? "page" : undefined}
+            className={`text-sm transition-colors ${
+              activeTag.toLowerCase() === tag.toLowerCase()
+                ? "font-semibold text-accent-light"
+                : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {tag}
+          </Link>
+        ))}
+      </div>
 
-          {posts.length === 0 ? (
-            <div className="text-center py-20 font-mono text-sm text-ink-faint">
-              $ grep -r {activeTag || query ? `"${activeTag || query}"` : ""} articles/
-              <br />
-              no matches — try a different tag or search term
-            </div>
-          ) : (
-            <div className="grid gap-5">
-              {posts.map((post, i) => (
-                <div key={post.slug}>
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="group flex flex-col sm:flex-row gap-5 p-6 rounded-xl border border-border bg-bg-card hover:border-accent/30 hover:bg-bg-elevated transition-all"
-                  >
-                    <div className="flex flex-col gap-3 flex-1 min-w-0">
-                      <div className="flex flex-wrap gap-2">
-                        {post.tags.slice(0, 3).map((t) => (
-                          <span key={t} className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                      <h2 className="text-lg font-bold text-ink group-hover:text-accent transition-colors leading-snug">
-                        {post.title}
-                      </h2>
-                      <p className="text-sm text-ink-muted leading-relaxed line-clamp-2">{post.summary}</p>
-                      <div className="flex items-center divide-x divide-border text-xs text-ink-faint mt-1">
-                        <span className="pr-2.5">{post.author}</span>
-                        <time dateTime={post.publishedAt} className="px-2.5">{formatDate(post.publishedAt)}</time>
-                        <span className="pl-2.5">{post.readingTime} min read</span>
-                      </div>
-                    </div>
-
-                    {/* Cover thumbnail — priority on first 3 for LCP */}
-                    <div className="sm:w-32 sm:h-24 rounded-lg overflow-hidden bg-bg-elevated border border-border flex-shrink-0 flex items-center justify-center">
-                      {post.image ? (
-                        <Image
-                          src={post.image}
-                          alt={post.title}
-                          width={128}
-                          height={96}
-                          sizes="(max-width: 640px) 100vw, 128px"
-                          className="w-full h-full object-cover"
-                          priority={i < 3}
-                          loading={i < 3 ? "eager" : "lazy"}
-                        />
-                      ) : (
-                        <Sparkles className="w-6 h-6 opacity-20" strokeWidth={1.5} />
-                      )}
-                    </div>
-                  </Link>
-                  {/* In-article ad every 4 posts */}
-                  {(i + 1) % 4 === 0 && <AdSlot type="in-article" className="mt-5" />}
-                </div>
-              ))}
-            </div>
-          )}
+      {/* Articles */}
+      {posts.length === 0 ? (
+        <div className="py-20 text-center text-sm text-ink-faint">
+          No articles match your search. Try another topic or search term.
         </div>
+      ) : (
+        <div>
+          {posts[0] && (
+            <section aria-labelledby="latest-article-heading" className="py-8 sm:py-10">
+              <p id="latest-article-heading" className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-accent-light">
+                Latest article
+              </p>
+              <Link
+                href={`/blog/${posts[0].slug}`}
+                className="group grid overflow-hidden rounded-xl bg-bg-card transition-colors hover:bg-bg-elevated md:grid-cols-2"
+              >
+                <div className="relative aspect-[16/10] min-h-56 bg-bg-elevated md:aspect-auto md:min-h-[22rem]">
+                  <Image
+                    src={posts[0].image || `/api/og?title=${encodeURIComponent(posts[0].title)}`}
+                    alt={posts[0].title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    priority
+                  />
+                </div>
+                <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+                  {posts[0].tags[0] && (
+                    <p className="mb-3 text-xs font-medium uppercase tracking-wide text-accent-light">
+                      {posts[0].tags[0]}
+                    </p>
+                  )}
+                  <h2 className="mb-3 text-2xl font-bold leading-tight text-ink transition-colors group-hover:text-accent-light sm:text-3xl">
+                    {posts[0].title}
+                  </h2>
+                  <p className="mb-6 text-sm leading-relaxed text-ink-muted sm:text-base">
+                    {posts[0].summary}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-faint">
+                    <span className="font-medium text-ink-muted">{posts[0].author}</span>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={posts[0].publishedAt}>{formatDate(posts[0].publishedAt)}</time>
+                    <span aria-hidden="true">·</span>
+                    <span>{posts[0].readingTime} min read</span>
+                  </div>
+                </div>
+              </Link>
+            </section>
+          )}
 
-        {/* Sidebar */}
-        <aside className="lg:w-72 flex-shrink-0 flex flex-col gap-6">
-          <div className="sticky top-24">
-            <AdSlot type="sidebar" />
-            <div className="mt-6 p-5 rounded-xl border border-border bg-bg-card">
-              <h3 className="text-sm font-semibold text-ink mb-4">Popular Tags</h3>
-              <div className="flex flex-wrap gap-2">
-                {allTags.slice(0, 10).map(({ tag }) => (
-                  <Link
-                    key={tag}
-                    href={`/blog?tag=${encodeURIComponent(tag)}`}
-                    className="text-xs px-2.5 py-1 rounded-full bg-bg-elevated border border-border text-ink-muted hover:border-accent/50 hover:text-accent transition-colors"
-                  >
-                    {tag}
-                  </Link>
-                ))}
-              </div>
+          {posts.slice(1).map((post, i) => (
+            <div key={post.slug}>
+              <Link
+                href={`/blog/${post.slug}`}
+                className="group flex gap-5 border-b border-border py-7 sm:gap-8 sm:py-8"
+              >
+                <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-lg bg-bg-elevated sm:aspect-video sm:w-44">
+                  <Image
+                    src={post.image || `/api/og?title=${encodeURIComponent(post.title)}`}
+                    alt={post.title}
+                    fill
+                    sizes="(max-width: 640px) 112px, 176px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col justify-center">
+                  {post.tags[0] && (
+                    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-accent-light">
+                      {post.tags[0]}
+                    </p>
+                  )}
+                  <h2 className="mb-2 text-lg font-bold leading-snug text-ink transition-colors group-hover:text-accent-light sm:text-xl">
+                    {post.title}
+                  </h2>
+                  <p className="mb-3 line-clamp-2 text-sm leading-relaxed text-ink-muted">{post.summary}</p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint sm:text-sm">
+                    <span className="font-medium text-ink-muted">{post.author}</span>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+                    <span aria-hidden="true">·</span>
+                    <span>{post.readingTime} min read</span>
+                  </div>
+                </div>
+              </Link>
+              {/* In-article ad every 4 posts */}
+              {(i + 1) % 4 === 0 && <AdSlot type="in-article" className="py-5" />}
             </div>
-            <div className="mt-6 p-5 rounded-xl border border-accent/20 bg-accent/5">
-              <h3 className="text-sm font-semibold text-ink mb-2">Newsletter</h3>
-              <p className="text-xs text-ink-muted mb-4">Weekly Flutter & dev tips.</p>
-              <Button href="/#newsletter" size="sm" className="w-full">Subscribe</Button>
-            </div>
-          </div>
-        </aside>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-10 flex flex-col gap-3 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-ink">Get more Flutter tips</h2>
+          <p className="mt-1 text-sm text-ink-muted">Get weekly Flutter and developer tips.</p>
+        </div>
+        <Button href="/#newsletter" size="md">Subscribe</Button>
       </div>
     </div>
   );

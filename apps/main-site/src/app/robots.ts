@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/_next/"],
       },
     ],
-    sitemap: "https://bidev.dev/sitemap.xml",
+    sitemap: "https://www.bidev.dev/sitemap.xml",
   };
 }

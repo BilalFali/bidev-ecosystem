@@ -2,6 +2,8 @@ node_modules
 *-service-account*.json
 bidev-*.json
 .next
+.open-next
+.wrangler
 out
 dist
 .env
@@ -14,3 +16,5 @@ Thumbs.db
 .vercel
 
 .claude/worktrees/
+
+/backups/

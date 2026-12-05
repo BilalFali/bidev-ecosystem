@@ -7,7 +7,6 @@ import { getAllInterviewQuestions } from "@/lib/interview-questions";
 import { getAllJobs } from "@/lib/jobs";
 import { getAllProducts } from "@/lib/products";
 import { LEARN_CATEGORIES } from "@/lib/learn";
-import { TROUBLESHOOTING_CATEGORIES } from "@/lib/troubleshooting";
 
 export const revalidate = 3600;
 
@@ -43,13 +42,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified:    now,
     changeFrequency: "weekly" as const,
     priority:        0.7,
-  }));
-
-  const troubleshootingPages: MetadataRoute.Sitemap = TROUBLESHOOTING_CATEGORIES.map((c) => ({
-    url:             `${BASE}/troubleshooting/${c.slug}`,
-    lastModified:    now,
-    changeFrequency: "weekly" as const,
-    priority:        0.8,
   }));
 
   const [jobs, products] = await Promise.all([getAllJobs(), getAllProducts()]);
@@ -109,15 +101,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (supabase) {
     const { data } = await supabase
       .from("articles")
-      .select("slug, updated_at, published_at")
+      .select("slug, updated_at, published_at, is_troubleshooting")
       .eq("status", "published") as {
-        data: { slug: string; updated_at: string | null; published_at: string | null }[] | null;
+        data: {
+          slug: string;
+          updated_at: string | null;
+          published_at: string | null;
+          is_troubleshooting: boolean | null;
+        }[] | null;
         error: unknown;
       };
 
     const mdxSlugs = new Set(mdxPosts.map((p) => p.url));
+    const published = data ?? [];
 
-    dbPosts = (data ?? [])
+    dbPosts = published
+      .filter((a) => !a.is_troubleshooting)
       .filter((a) => !mdxSlugs.has(`${BASE}/blog/${a.slug}`))
       .map((a) => ({
         url:             `${BASE}/blog/${a.slug}`,
@@ -142,7 +141,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages,
     ...learnPages,
-    ...troubleshootingPages,
     ...productPages,
     ...toolPages,
     ...interviewQuestionPages,

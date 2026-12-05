@@ -5,6 +5,16 @@ export const TAG_TOOL_MAP: ReadonlyMap<string, string> = new Map([
   ["dart", "dart-data-class-generator"],
   ["ui", "color-generator"],
   ["widgets", "color-generator"],
+  ["flutter", "json-to-dart"],
+  ["riverpod", "dart-enum-generator"],
+  ["bloc", "dart-enum-generator"],
+  ["getx", "dart-enum-generator"],
+  ["networking", "api-diff-checker"],
+  ["dio", "api-diff-checker"],
+  ["security", "jwt-decoder"],
+  ["localization", "arb-validator"],
+  ["i18n", "arb-validator"],
+  ["json", "json-formatter"],
 ]);
 
 export function toolSlugForTags(tags: string[]): string | null {

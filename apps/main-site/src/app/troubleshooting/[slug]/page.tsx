@@ -26,10 +26,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return pageMetadata({ title: "Troubleshooting", description: "Flutter troubleshooting guides.", path: `/troubleshooting/${slug}` });
   }
 
+  const articles = await getTroubleshootingArticlesByCategory(slug);
   return pageMetadata({
     title: `${category.name} Troubleshooting — Flutter, Dart & Firebase Fixes`,
     description: category.description,
     path: `/troubleshooting/${slug}`,
+    noindex: articles.length === 0,
   });
 }
 

@@ -8,6 +8,8 @@ import { ShareButtons } from "./ShareButtons";
 import { Comments } from "./Comments";
 import { BuyMeCoffee } from "@/components/BuyMeCoffee";
 import { ProductPromoBanner } from "@/components/ProductPromoBanner";
+import { RelatedToolBanner } from "./RelatedToolBanner";
+import type { Tool } from "@/lib/tools";
 
 interface RelatedLink {
   slug: string;
@@ -19,11 +21,13 @@ export function TroubleshootingArticle({
   postUrl,
   relatedProblems,
   relatedGuides,
+  relatedTool,
 }: {
   post: Article;
   postUrl: string;
   relatedProblems: RelatedLink[];
   relatedGuides: RelatedLink[];
+  relatedTool: Tool | null;
 }) {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
@@ -210,6 +214,12 @@ export function TroubleshootingArticle({
                 ))}
               </div>
             </section>
+          )}
+
+          {relatedTool && (
+            <div className="mt-8">
+              <RelatedToolBanner tool={relatedTool} />
+            </div>
           )}
 
           <ProductPromoBanner />

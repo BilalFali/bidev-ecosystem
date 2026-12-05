@@ -15,8 +15,8 @@ export default function AboutPage() {
       <div className="prose prose-invert max-w-none">
         <p>
           <strong>bidev.dev</strong> is a developer platform focused on Flutter, mobile development,
-          and practical developer tools. Built by <strong>Bilal Fali</strong> — a Flutter developer
-          from Algeria with 5+ years building cross-platform apps used by 100K+ users.
+          and practical developer tools. Built by <strong>Bilal Fali</strong>, a Flutter and Dart
+          developer from Algeria.
         </p>
         <h2>What you'll find here</h2>
         <ul>
@@ -27,9 +27,9 @@ export default function AboutPage() {
         </ul>
         <h2>The developer</h2>
         <p>
-          Bilal Fali is a Flutter Mobile App Developer currently working at DevGate Company. He has
-          published 7+ cross-platform apps on the Google Play Store and Apple App Store, serving over
-          100,000 active users. He writes here to share what he learns while building real products.
+          Bilal publishes practical tutorials and free tools from his experience with Flutter,
+          Dart, Firebase, REST APIs, state management, app deployment, and backend integrations.
+          His work includes mobile apps published to Google Play and open-source packages.
         </p>
         <h2>Contact & socials</h2>
         <p>
