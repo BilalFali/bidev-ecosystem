@@ -29,7 +29,12 @@ export interface TroubleshootingFields {
 
 export type Article = Post & { source: "mdx" | "db"; featured?: boolean } & TroubleshootingFields;
 
-const ARTICLE_COLUMNS =
+const ARTICLE_LIST_COLUMNS =
+  "id,title,slug,excerpt,cover_url,status,published_at,created_at,updated_at,reading_time,tags,featured," +
+  "category_name,category_slug,is_troubleshooting,troubleshooting_category_name,troubleshooting_category_slug," +
+  "error_message,problem,symptoms,difficulty";
+
+const ARTICLE_DETAIL_COLUMNS =
   "id,title,slug,content,excerpt,cover_url,status,published_at,created_at,updated_at,reading_time,tags,featured," +
   "category_name,category_slug,is_troubleshooting,troubleshooting_category_name,troubleshooting_category_slug," +
   "error_message,problem,symptoms,causes,quick_fix,solutions,verification_steps,common_mistakes," +
@@ -39,7 +44,7 @@ type DbRow = {
   id: string;
   title: string;
   slug: string;
-  content: string;
+  content?: string | null;
   excerpt: string | null;
   cover_url: string | null;
   status: string;
@@ -127,7 +132,7 @@ export const getAllArticles = cache(async function getAllArticles(): Promise<Art
 
   const { data, error } = await supabase
     .from("articles_with_relations")
-    .select(ARTICLE_COLUMNS)
+    .select(ARTICLE_LIST_COLUMNS)
     .eq("status", "published")
     .order("published_at", { ascending: false });
 
@@ -151,7 +156,7 @@ export async function getArticleBySlug(slug: string): Promise<Article | null> {
   if (supabase) {
     const { data } = await supabase
       .from("articles_with_relations")
-      .select(ARTICLE_COLUMNS)
+      .select(ARTICLE_DETAIL_COLUMNS)
       .eq("slug", slug)
       .eq("status", "published")
       .maybeSingle();

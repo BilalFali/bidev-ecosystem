@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { InterviewQuestion } from "@/lib/interview-questions";
+import type { InterviewQuestionPreview } from "@/lib/interview-questions";
 import { DifficultyBadge } from "./DifficultyBadge";
 
-export function QuestionCard({ question }: { question: InterviewQuestion }) {
+export function QuestionCard({ question }: { question: InterviewQuestionPreview }) {
   return (
     <Link
       href={`/flutter-interview-questions/${question.slug}`}

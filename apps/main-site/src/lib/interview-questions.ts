@@ -34,6 +34,16 @@ type DbRow = {
   related_tool_slugs: string[] | null;
 };
 
+export type InterviewQuestionPreview = Pick<
+  InterviewQuestion,
+  "slug" | "question" | "category" | "tags" | "difficulty" | "shortAnswer"
+>;
+
+type PreviewDbRow = Pick<
+  DbRow,
+  "slug" | "question" | "category" | "tags" | "difficulty" | "short_answer"
+>;
+
 function dbRowToQuestion(r: DbRow): InterviewQuestion {
   return {
     slug: r.slug,
@@ -52,31 +62,65 @@ function dbRowToQuestion(r: DbRow): InterviewQuestion {
   };
 }
 
-const DB_COLUMNS =
+function dbRowToQuestionPreview(r: PreviewDbRow): InterviewQuestionPreview {
+  return {
+    slug: r.slug,
+    question: r.question,
+    category: r.category,
+    tags: r.tags ?? [],
+    difficulty: r.difficulty,
+    shortAnswer: r.short_answer,
+  };
+}
+
+const PREVIEW_DB_COLUMNS = "slug,question,category,tags,difficulty,short_answer";
+const DETAIL_DB_COLUMNS =
   "slug,question,category,tags,difficulty,short_answer,explanation,code_language,code_example,common_mistakes,interview_tips,related_slugs,related_article_slugs,related_tool_slugs";
 
-export const getAllInterviewQuestions = cache(async function getAllInterviewQuestions(): Promise<InterviewQuestion[]> {
+export const getAllInterviewQuestions = cache(async function getAllInterviewQuestions(): Promise<InterviewQuestionPreview[]> {
   const supabase = getSupabaseClient();
   if (!supabase) return FALLBACK_QUESTIONS;
 
   const { data, error } = await supabase
     .from("interview_questions")
-    .select(DB_COLUMNS)
+    .select(PREVIEW_DB_COLUMNS)
     .eq("status", "published")
     .order("created_at", { ascending: true });
 
   if (error || !data || data.length === 0) return FALLBACK_QUESTIONS;
-  return (data as DbRow[]).map(dbRowToQuestion);
+  return (data as PreviewDbRow[]).map(dbRowToQuestionPreview);
 });
 
-export async function getInterviewQuestionBySlug(slug: string): Promise<InterviewQuestion | undefined> {
-  const all = await getAllInterviewQuestions();
-  return all.find((q) => q.slug === slug);
-}
+export const getInterviewQuestionBySlug = cache(async function getInterviewQuestionBySlug(
+  slug: string
+): Promise<InterviewQuestion | undefined> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("interview_questions")
+      .select(DETAIL_DB_COLUMNS)
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (!error && data) return dbRowToQuestion(data as DbRow);
+  }
+
+  return FALLBACK_QUESTIONS.find((question) => question.slug === slug);
+});
 
 export async function getAllInterviewQuestionSlugs(): Promise<string[]> {
-  const all = await getAllInterviewQuestions();
-  return all.map((q) => q.slug);
+  const supabase = getSupabaseClient();
+  if (!supabase) return FALLBACK_QUESTIONS.map((question) => question.slug);
+
+  const { data, error } = await supabase
+    .from("interview_questions")
+    .select("slug")
+    .eq("status", "published")
+    .order("created_at", { ascending: true });
+
+  if (error || !data || data.length === 0) return FALLBACK_QUESTIONS.map((question) => question.slug);
+  return data.map((row) => String(row.slug));
 }
 
 export async function getAllTagSlugs(): Promise<string[]> {
@@ -97,7 +141,7 @@ export async function getAllFilterKeys(): Promise<string[]> {
 export interface FilterResult {
   type: "difficulty" | "category" | "tag";
   label: string;
-  questions: InterviewQuestion[];
+  questions: InterviewQuestionPreview[];
 }
 
 export async function resolveFilter(key: string): Promise<FilterResult | null> {
@@ -131,10 +175,29 @@ export async function resolveFilter(key: string): Promise<FilterResult | null> {
 }
 
 export async function resolveRelatedQuestions(slug: string): Promise<InterviewQuestion[]> {
-  const all = await getAllInterviewQuestions();
-  const q = all.find((x) => x.slug === slug);
-  if (!q?.relatedSlugs) return [];
+  const q = await getInterviewQuestionBySlug(slug);
+  if (!q?.relatedSlugs?.length) return [];
+
+  const fallbackRelated = () =>
+    q.relatedSlugs
+      ?.map((relatedSlug) => FALLBACK_QUESTIONS.find((question) => question.slug === relatedSlug))
+      .filter((question): question is InterviewQuestion => Boolean(question)) ?? [];
+
+  const supabase = getSupabaseClient();
+  if (!supabase) return fallbackRelated();
+
+  const { data, error } = await supabase
+    .from("interview_questions")
+    .select(DETAIL_DB_COLUMNS)
+    .eq("status", "published")
+    .in("slug", q.relatedSlugs);
+
+  if (error) return fallbackRelated();
+  if (!data) return [];
+  const questionsBySlug = new Map(
+    (data as DbRow[]).map((row) => [row.slug, dbRowToQuestion(row)])
+  );
   return q.relatedSlugs
-    .map((s) => all.find((x) => x.slug === s))
-    .filter((x): x is InterviewQuestion => Boolean(x));
+    .map((relatedSlug) => questionsBySlug.get(relatedSlug))
+    .filter((question): question is InterviewQuestion => Boolean(question));
 }

@@ -82,6 +82,15 @@ class D1Query {
     this.params.push(value);
     return this;
   }
+  in(column: string, values: unknown[]) {
+    if (values.length === 0) {
+      this.filters.push("0");
+      return this;
+    }
+    this.filters.push(`"${column}" IN (${values.map(() => "?").join(", ")})`);
+    this.params.push(...values);
+    return this;
+  }
   or(expression: string) {
     const match = expression.match(/^(\w+)\.(is\.null|gt\.[^,]+),(\w+)\.(gt\.)(.+)$/);
     if (match) {
