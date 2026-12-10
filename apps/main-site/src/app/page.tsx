@@ -1,36 +1,25 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
-import { getAllBlogArticles } from "@/lib/articles";
 import { slugify } from "@/lib/utils";
 import { TOOLS, type Tool } from "@/lib/tools";
 import { RESOURCES, RESOURCE_CATEGORIES, RESOURCE_CATEGORY_ICONS, RESOURCE_CATEGORY_FALLBACK_ICON } from "@/lib/resources";
-import { getFeaturedTroubleshooting } from "@/lib/troubleshooting";
 import { getAllInterviewQuestions, INTERVIEW_CATEGORIES, DIFFICULTIES } from "@/lib/interview-questions";
-import { getAllProducts, formatPrice } from "@/lib/products";
 import { PACKAGES } from "@/lib/packages";
-import { topTags } from "@/lib/topics";
 import { Package as PackageIcon, ExternalLink } from "lucide-react";
 import { ToolCard } from "@/components/tools/ToolCard";
-import { ArticleCard } from "@/components/blog/ArticleCard";
-import { TroubleshootingCard } from "@/components/blog/TroubleshootingCard";
 import { NewsletterForm } from "@/components/ui/NewsletterForm";
 import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { JsonToDartPreview } from "@/components/home/JsonToDartPreview";
 import { TrustStrip } from "@/components/home/TrustStrip";
+import { ProblemGuidesSection } from "@/components/home/ProblemGuidesSection";
+import { LatestArticlesSection } from "@/components/home/LatestArticlesSection";
+import { ProductsSection } from "@/components/home/ProductsSection";
 import { AdSlot } from "@bidev/ui";
 
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const [allArticles, interviewQuestions, problemGuides, products] = await Promise.all([
-    getAllBlogArticles(),
-    getAllInterviewQuestions(),
-    getFeaturedTroubleshooting(4),
-    getAllProducts(),
-  ]);
-  const latest       = allArticles.slice(0, 6);
-  const topics       = topTags(allArticles, 8);
+  const interviewQuestions = await getAllInterviewQuestions();
   const resourceCats = RESOURCE_CATEGORIES.slice(1);
   const popularTools = TOOLS.filter((t) => t.popular);
   const otherTools   = TOOLS.filter((t) => !t.popular);
@@ -69,41 +58,11 @@ export default async function HomePage() {
 
       <TrustStrip />
 
-      {/* SOLVE A PROBLEM */}
-      {problemGuides.length > 0 && (
-        <section id="solve-a-problem" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10 scroll-mt-20">
-          <SectionHeading
-            eyebrow="fix errors"
-            tone="danger"
-            title="Solve a Flutter problem"
-            subtitle="Stuck on an error? Find a practical fix."
-            href="/troubleshooting"
-            linkLabel="See all troubleshooting"
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {problemGuides.map((article) => (
-              <TroubleshootingCard key={article.slug} article={article} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* SOLVE A PROBLEM — fetched client-side; D1 is unreachable during the static build */}
+      <ProblemGuidesSection />
 
-      {/* LATEST ARTICLES */}
-      {latest.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10">
-          <SectionHeading
-            eyebrow="guides"
-            title="Latest articles"
-            href="/blog"
-            linkLabel={`All ${allArticles.length} articles`}
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {latest.map((article, i) => (
-              <ArticleCard key={article.slug} article={article} priority={i < 3} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* LATEST ARTICLES — fetched client-side; D1 is unreachable during the static build */}
+      <LatestArticlesSection />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
         <AdSlot type="banner" />
@@ -209,25 +168,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* BROWSE BY TOPIC */}
-      {topics.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10">
-          <SectionHeading eyebrow="browse by topic" title="Find articles by topic" href="/topics" linkLabel="All topics" />
-          <div className="flex flex-wrap gap-3">
-            {topics.map(({ tag, count }) => (
-              <Link
-                key={tag}
-                href={`/blog?tag=${encodeURIComponent(tag)}`}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-bg-card text-sm text-ink hover:border-accent/40 hover:bg-bg-elevated transition-colors"
-              >
-                <span>{tag}</span>
-                <span className="font-mono text-xs text-ink-faint">{count}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* RESOURCE HUB */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10">
         <SectionHeading eyebrow="resources" title="Flutter resources hub" href="/resources" linkLabel="See all resources" />
@@ -250,54 +190,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* PRODUCTS */}
-      {products.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10">
-          <SectionHeading
-            eyebrow="starter kits"
-            tone="tertiary"
-            title="Production templates"
-            subtitle="Skip the boilerplate and start from working code."
-            href="/products"
-            linkLabel="All products"
-          />
-          <div className={products.length > 1 ? "grid grid-cols-1 md:grid-cols-2 gap-6" : "max-w-xl"}>
-            {products.slice(0, 2).map((p) => (
-              <Link
-                key={p.id}
-                href={`/products/${p.slug}`}
-                className="group flex flex-col gap-4 p-6 rounded-xl border border-border bg-bg-card hover:border-accent/40 transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-semibold px-2.5 py-1 rounded bg-accent/10 text-accent-light border border-accent/20">
-                    {formatPrice(p.price)}
-                  </span>
-                  {p.badge && (
-                    <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-teal-muted text-teal border border-teal/25">
-                      {p.badge}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-ink group-hover:text-accent-light transition-colors">{p.title}</h3>
-                  <p className="text-sm text-ink-muted mt-2 leading-relaxed">{p.short_description}</p>
-                </div>
-                {p.features.length > 0 && (
-                  <ul className="flex flex-col gap-2 text-sm text-ink-muted">
-                    {p.features.slice(0, 3).map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 text-teal shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <span className="mt-auto pt-4 border-t border-border text-sm text-accent-light">View product</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* PRODUCTS — fetched client-side; D1 is unreachable during the static build */}
+      <ProductsSection />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
         <AdSlot type="in-article" />
