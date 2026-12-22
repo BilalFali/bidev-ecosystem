@@ -1,11 +1,27 @@
-import { TOOL_CONTENT } from "@/lib/tool-content";
+import { TOOL_CONTENT, type ToolContentBlock } from "@/lib/tool-content";
+import { faqJsonLd } from "@bidev/shared";
+
+function isFaqBlock(block: ToolContentBlock): block is Extract<ToolContentBlock, { kind: "faq" }> {
+  return block.kind === "faq";
+}
 
 export function ToolContent({ slug }: { slug: string }) {
   const content = TOOL_CONTENT[slug];
   if (!content) return null;
 
+  const faqItems = content.sections
+    .flatMap((section) => section.blocks)
+    .filter(isFaqBlock)
+    .flatMap((block) => block.items.map((item) => ({ question: item.q, answer: item.a })));
+
   return (
     <div className="mt-16 pt-10 border-t border-border max-w-2xl mx-auto">
+      {faqItems.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(faqItems)) }}
+        />
+      )}
       <p className="font-mono text-xs text-ink-faint uppercase tracking-wide mb-8">// more about this tool</p>
       {content.sections.map((section) => (
         <section key={section.heading} className="mb-10 last:mb-0">
