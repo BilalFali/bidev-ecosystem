@@ -26,7 +26,11 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
+  // robots.txt and sitemap.xml are intentionally NOT excluded here: excluding
+  // them let https://bidev.dev/sitemap.xml serve 200 directly instead of
+  // redirecting to the canonical host, so Google was crawling and indexing
+  // sitemap.xml at two different origins.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:ico|png|svg|jpg|jpeg|gif|webp|woff2?|css|js)).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:ico|png|svg|jpg|jpeg|gif|webp|woff2?|css|js)).*)",
   ],
 };
