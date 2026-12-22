@@ -1,7 +1,20 @@
-import { codeToHtml } from "shiki";
+import { getSingletonHighlighter } from "shiki";
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+
+// Cloudflare Workers disallows runtime WebAssembly.instantiate(), which is
+// how shiki's default (oniguruma/wasm) engine loads — every page that hit
+// this component 500'd in production. The JS regex engine does the same
+// tokenization without WASM, at the cost of some rarer grammar edge cases.
+// The engine is chosen when the singleton highlighter is created, not per call.
+const highlighterPromise = getSingletonHighlighter({
+  langs: ["dart", "yaml", "bash"],
+  themes: ["github-dark"],
+  engine: createJavaScriptRegexEngine(),
+});
 
 export async function CodeBlock({ code, language }: { code: string; language: string }) {
-  const html = await codeToHtml(code, {
+  const highlighter = await highlighterPromise;
+  const html = highlighter.codeToHtml(code, {
     lang: language,
     theme: "github-dark",
     transformers: [
