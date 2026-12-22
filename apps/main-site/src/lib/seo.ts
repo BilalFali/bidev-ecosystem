@@ -7,7 +7,12 @@ const AUTHOR    = "Bilal Fali";
 
 function truncateDesc(text: string, max = 155): string {
   if (!text || text.length <= max) return text;
-  return text.slice(0, max - 1).replace(/[,.:;!?\s]+$/, "") + "…";
+  const cut = text.slice(0, max - 1);
+  // Cut at the last word boundary so the snippet never ends mid-word
+  // (e.g. "...real Dart cod…" instead of "...real Dart code…").
+  const lastSpace = cut.lastIndexOf(" ");
+  const safeCut = lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
+  return safeCut.replace(/[,.:;!?\s]+$/, "") + "…";
 }
 
 function normalizeArticleText(value: string | null | undefined): string {
@@ -19,10 +24,12 @@ function normalizeArticleText(value: string | null | undefined): string {
     .trim();
 }
 
-export function postMetadata(post: Post): Metadata {
+export function postMetadata(post: Post & { seoTitle?: string; seoDescription?: string }): Metadata {
   const image       = post.image ?? `${SITE_URL}/og.png`;
-  const title       = normalizeArticleText(post.title);
-  const description = truncateDesc(normalizeArticleText(post.summary));
+  // seo_title/seo_description are a dedicated, curated-for-search field —
+  // prefer them over the display title/summary when set.
+  const title       = normalizeArticleText(post.seoTitle || post.title);
+  const description = truncateDesc(normalizeArticleText(post.seoDescription || post.summary));
   return {
     title,
     description,

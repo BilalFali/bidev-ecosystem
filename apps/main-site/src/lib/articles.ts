@@ -27,7 +27,7 @@ export interface TroubleshootingFields {
   relatedGuides?: string[];
 }
 
-export type Article = Post & { source: "mdx" | "db"; featured?: boolean } & TroubleshootingFields;
+export type Article = Post & { source: "mdx" | "db"; featured?: boolean; seoTitle?: string; seoDescription?: string } & TroubleshootingFields;
 
 const ARTICLE_LIST_COLUMNS =
   "id,title,slug,excerpt,cover_url,status,published_at,created_at,updated_at,reading_time,tags,featured," +
@@ -38,7 +38,7 @@ const ARTICLE_DETAIL_COLUMNS =
   "id,title,slug,content,excerpt,cover_url,status,published_at,created_at,updated_at,reading_time,tags,featured," +
   "category_name,category_slug,is_troubleshooting,troubleshooting_category_name,troubleshooting_category_slug," +
   "error_message,problem,symptoms,causes,quick_fix,solutions,verification_steps,common_mistakes," +
-  "affected_platforms,technologies,difficulty,related_problems,related_guides";
+  "affected_platforms,technologies,difficulty,related_problems,related_guides,seo_title,seo_description";
 
 type DbRow = {
   id: string;
@@ -46,6 +46,8 @@ type DbRow = {
   slug: string;
   content?: string | null;
   excerpt: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
   cover_url: string | null;
   status: string;
   published_at: string | null;
@@ -92,6 +94,8 @@ function dbRowToArticle(a: DbRow): Article {
     slug:         a.slug,
     title:        normalizeArticleText(a.title),
     summary:      normalizeArticleText(a.excerpt),
+    seoTitle:       a.seo_title ? normalizeArticleText(a.seo_title) : undefined,
+    seoDescription: a.seo_description ? normalizeArticleText(a.seo_description) : undefined,
     publishedAt:  a.published_at ?? a.created_at,
     updatedAt:    a.updated_at,
     image:        a.cover_url ?? undefined,
