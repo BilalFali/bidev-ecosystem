@@ -4,7 +4,6 @@ import Link from "next/link";
 import { pageMetadata, SITE_CONFIG } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@bidev/shared";
 import {
-  TROUBLESHOOTING_CATEGORIES,
   getTroubleshootingCategoryBySlug,
   getTroubleshootingArticlesByCategory,
 } from "@/lib/troubleshooting";
@@ -15,9 +14,12 @@ const { SITE_URL } = SITE_CONFIG;
 
 export const revalidate = 60;
 
-export function generateStaticParams() {
-  return TROUBLESHOOTING_CATEGORIES.map((c) => ({ slug: c.slug }));
-}
+// No generateStaticParams here on purpose: this route's noindex decision
+// depends on article counts from D1, which is unreachable during the local
+// build. Prerendering these at build time baked in "0 articles" for every
+// category, noindexing all of /troubleshooting/* regardless of real content.
+// Rendering on first real request (dynamicParams defaults to true) gives
+// each category correct metadata from live data, then ISR-caches that.
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
