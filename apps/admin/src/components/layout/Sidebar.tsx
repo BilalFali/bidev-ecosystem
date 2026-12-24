@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, FileText, Image as ImageIcon,
   Tag, FolderOpen, Settings, LogOut, ChevronRight, BarChart2, MessageSquare, Briefcase,
-  Package, ShoppingBag, Github, HelpCircle, Wrench,
+  Package, ShoppingBag, Github, HelpCircle, Wrench, Mail,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,7 @@ const NAV = [
   { label: "Articles",   href: "/articles",    icon: FileText        },
   { label: "Troubleshooting", href: "/troubleshooting", icon: Wrench  },
   { label: "Comments",   href: "/comments",    icon: MessageSquare   },
+  { label: "Messages",   href: "/messages",    icon: Mail            },
   { label: "Jobs",       href: "/jobs",           icon: Briefcase   },
   { label: "Products",   href: "/products",       icon: Package     },
   { label: "Orders",     href: "/orders",          icon: ShoppingBag },

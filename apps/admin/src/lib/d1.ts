@@ -132,7 +132,7 @@ export class D1Query {
     for (const key of Object.keys(out)) {
       if (Array.isArray(out[key]) || (typeof out[key] === "object" && out[key] !== null)) out[key] = serializeJson(out[key]);
     }
-    if (!out.id) out.id = uuid();
+    if (!out.id && this.tableName !== "site_settings") out.id = uuid();
     return out;
   }
   private physicalTable() {
