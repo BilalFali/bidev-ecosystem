@@ -12,6 +12,11 @@ export function normalizeArticleHtml(value: string | null | undefined): string {
     .trim();
 }
 
+/** The later of the two dates: a draft can be edited before it is published. */
+export function lastEdited(publishedAt: string, updatedAt: string): string {
+  return Date.parse(updatedAt) > Date.parse(publishedAt) ? updatedAt : publishedAt;
+}
+
 function tidy(text: string): string {
   return text
     .replace(/\uFFFD/g, "–")

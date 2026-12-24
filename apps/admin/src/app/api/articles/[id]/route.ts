@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isContentEdit } from "@/lib/content-date";
 
 interface Ctx { params: Promise<{ id: string }> }
 
@@ -27,6 +28,11 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const body = await req.json();
   const { tag_ids, ...articleData } = body;
+
+  // The site shows updated_at to Google as the date of the last edit.
+  const { data: saved } = await supabase.from("articles").select("*").eq("id", id).maybeSingle();
+  if (saved && isContentEdit(saved, articleData)) articleData.updated_at = new Date().toISOString();
+  else delete articleData.updated_at;
 
   const { data: article, error } = await supabase
     .from("articles")

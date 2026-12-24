@@ -34,6 +34,7 @@ export async function PUT(
     .from("products")
     .update({
       ...body,
+      updated_at: new Date().toISOString(),
       cover_url: body.cover_url || null,
       original_price: body.original_price ?? null,
       price_github: body.price_github ?? null,

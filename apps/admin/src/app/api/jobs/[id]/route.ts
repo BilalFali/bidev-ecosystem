@@ -33,6 +33,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     .from("jobs")
     .update({
       ...body,
+      updated_at: new Date().toISOString(),
       company_logo_url: body.company_logo_url || null,
       location: body.location || null,
       salary_min: body.salary_min ? Number(body.salary_min) : null,

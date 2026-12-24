@@ -19,9 +19,13 @@ test("troubleshooting guides are listed under /blog, where they are served", () 
   assert.ok(urls(d).includes(`${BASE}/blog/fix`));
 });
 
-test("article lastModified is the publish date, not the view-polluted updatedAt", () => {
+test("article lastModified is the publish date until the article is edited", () => {
+  assert.equal(find(data({ articles: [article("a")] }), "/blog/a").lastModified, "2026-05-20T00:00:00.000Z");
+});
+
+test("article lastModified is the edit date once there is one", () => {
   const d = data({ articles: [article("a", { updatedAt: "2026-12-24T00:00:00.000Z" })] });
-  assert.equal(find(d, "/blog/a").lastModified, "2026-05-20T00:00:00.000Z");
+  assert.equal(find(d, "/blog/a").lastModified, "2026-12-24T00:00:00.000Z");
 });
 
 test("pages without a known edit date carry no lastModified", () => {

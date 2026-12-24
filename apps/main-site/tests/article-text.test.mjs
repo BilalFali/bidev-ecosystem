@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeArticleText, normalizeArticleHtml } from "../src/lib/article-text.ts";
+import { lastEdited, normalizeArticleText, normalizeArticleHtml } from "../src/lib/article-text.ts";
 
 test("indentation and blank lines inside code blocks are kept", () => {
   const code = '<pre><code class="language-dart">class A {\n  final int x;\n\n    void b() {}\n}</code></pre>';
@@ -22,4 +22,9 @@ test("a space between text and inline code survives", () => {
 test("plain fields are trimmed and tidied", () => {
   assert.equal(normalizeArticleText("  a  b "), "a b");
   assert.equal(normalizeArticleHtml(null), "");
+});
+
+test("an article is never shown as updated before it was published", () => {
+  assert.equal(lastEdited("2026-05-20T00:00:00Z", "2026-05-01T00:00:00Z"), "2026-05-20T00:00:00Z");
+  assert.equal(lastEdited("2026-05-20T00:00:00Z", "2026-06-01T00:00:00Z"), "2026-06-01T00:00:00Z");
 });

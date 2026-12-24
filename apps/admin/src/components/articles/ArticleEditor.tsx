@@ -139,10 +139,9 @@ export function ArticleEditor({ article, categories, tags, troubleshootingCatego
       status: mode === "publish"   ? "published"
             : mode === "unpublish" ? "draft"
             : form.status,
-      published_at:
-        mode === "publish" && form.status !== "published"
-          ? new Date().toISOString()
-          : article?.published_at ?? null,
+      // Sent only when publishing. `article` is the version loaded with the page, so
+      // sending its date on every save erased the new one at the next auto-save.
+      ...(mode === "publish" && form.status !== "published" ? { published_at: new Date().toISOString() } : {}),
     };
 
     try {

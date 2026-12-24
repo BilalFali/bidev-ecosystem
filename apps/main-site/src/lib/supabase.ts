@@ -300,8 +300,9 @@ export function getSupabaseClient() {
       }
       if (name === "increment_article_views") {
         await db!.prepare(
-          "UPDATE articles SET views = views + 1, updated_at = ? WHERE slug = ?"
-        ).bind(new Date().toISOString(), params.article_slug).run();
+          // updated_at is the date of the last edit: a view must not change it.
+          "UPDATE articles SET views = views + 1 WHERE slug = ?"
+        ).bind(params.article_slug).run();
       }
       return { data: null, error: null };
     },

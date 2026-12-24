@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { getAllPosts, getPostBySlug } from "./mdx";
 import { getSupabaseClient } from "./supabase";
-import { normalizeArticleHtml, normalizeArticleText } from "./article-text";
+import { lastEdited, normalizeArticleHtml, normalizeArticleText } from "./article-text";
 import { isRedirectedArticle } from "./article-redirects";
 import type { Post } from "@bidev/shared";
 
@@ -89,7 +89,7 @@ function dbRowToArticle(a: DbRow): Article {
     seoTitle:       a.seo_title ? normalizeArticleText(a.seo_title) : undefined,
     seoDescription: a.seo_description ? normalizeArticleText(a.seo_description) : undefined,
     publishedAt:  a.published_at ?? a.created_at,
-    updatedAt:    a.updated_at,
+    updatedAt:    lastEdited(a.published_at ?? a.created_at, a.updated_at),
     image:        a.cover_url ?? undefined,
     tags,
     author:       "Bilal Fali",

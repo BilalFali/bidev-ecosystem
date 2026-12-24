@@ -32,6 +32,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     .from("interview_questions")
     .update({
       ...body,
+      updated_at: new Date().toISOString(),
       code_language:         body.code_language || null,
       code_example:          body.code_example || null,
       common_mistakes:       body.common_mistakes ?? [],

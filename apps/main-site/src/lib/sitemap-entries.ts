@@ -6,6 +6,7 @@ export interface SitemapData {
   articles: {
     slug: string;
     publishedAt: string;
+    updatedAt?: string;
     isTroubleshooting: boolean;
     troubleshootingCategorySlug?: string;
   }[];
@@ -76,8 +77,7 @@ export function buildSitemap(data: SitemapData): MetadataRoute.Sitemap {
     ...data.jobs.map((j) => page(`/jobs/${j.slug}`, "daily", 0.6, j.updated_at)),
     ...data.snippetSlugs.map((slug) => page(`/snippets/${slug}`, "monthly", 0.7)),
 
-    // Troubleshooting guides are served from /blog/<slug> too. The publish
-    // date is used because articles.updated_at is bumped by every page view.
-    ...data.articles.map((a) => page(`/blog/${a.slug}`, "monthly", 0.7, a.publishedAt)),
+    // Troubleshooting guides are served from /blog/<slug> too.
+    ...data.articles.map((a) => page(`/blog/${a.slug}`, "monthly", 0.7, a.updatedAt ?? a.publishedAt)),
   ];
 }
