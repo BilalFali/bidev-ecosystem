@@ -5,6 +5,7 @@ import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { Footer } from "@/components/layout/Footer";
+import { Analytics } from "@/components/analytics/Analytics";
 import { WebVitals } from "@/components/analytics/WebVitals";
 import { websiteJsonLd, personJsonLd, organizationJsonLd } from "@bidev/shared";
 
@@ -193,36 +194,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         )}
 
-        {/* Load measurement scripts after interaction or 10 seconds idle. */}
-        <Script id="deferred-analytics" strategy="lazyOnload">
-          {`
-            (function () {
-              var loaded = false;
-              function loadAnalytics() {
-                if (loaded) return;
-                loaded = true;
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                window.gtag = gtag;
-                gtag('js', new Date());
-                gtag('config', '${GA_ID}', { send_page_view: true });
-                var ga = document.createElement('script');
-                ga.async = true;
-                ga.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_ID}';
-                document.head.appendChild(ga);
-                (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-                })(window,document,"clarity","script","${CLARITY_ID}");
-              }
-              ['pointerdown','keydown','touchstart'].forEach(function (event) {
-                window.addEventListener(event, loadAnalytics, { once: true, passive: true });
-              });
-              window.setTimeout(loadAnalytics, 10000);
-            })();
-          `}
-        </Script>
+        <Analytics gaId={GA_ID} clarityId={CLARITY_ID} />
       </body>
     </html>
   );

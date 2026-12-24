@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BuyMeCoffee } from "@/components/BuyMeCoffee";
+import { CookieSettingsButton } from "@/components/analytics/CookieSettingsButton";
 import { LogoMark } from "@/components/layout/LogoMark";
 import { SOCIAL_LINKS, PORTFOLIO_URL } from "@/lib/site-links";
 
@@ -59,6 +60,9 @@ export function Footer() {
                   {item.label}
                 </Link>
               ))}
+              {section === "Community" && (
+                <CookieSettingsButton className="self-start text-sm text-ink-muted hover:text-accent-light transition-colors" />
+              )}
             </div>
           ))}
         </div>
