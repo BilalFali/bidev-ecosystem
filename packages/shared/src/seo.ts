@@ -61,7 +61,7 @@ export function articleJsonLd(opts: {
       },
     },
     image: opts.image
-      ? { "@type": "ImageObject", url: opts.image, width: 1200, height: 630 }
+      ? { "@type": "ImageObject", url: opts.image }
       : { "@type": "ImageObject", url: `${opts.siteUrl}/og.png`, width: 1200, height: 630 },
     ...(opts.wordCount ? { wordCount: opts.wordCount } : {}),
   };

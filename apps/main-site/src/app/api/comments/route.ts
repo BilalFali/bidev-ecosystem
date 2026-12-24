@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/lib/supabase";
+import { isRateLimited } from "@/lib/contact";
+import { needsReview } from "@/lib/comment-rules";
+
+const MAX_PER_HOUR = 30;
 
 // ── GET /api/comments?slug=xxx ────────────────────────────────────────────
 export async function GET(req: NextRequest) {
@@ -47,7 +51,11 @@ export async function POST(req: NextRequest) {
       author_name?: string;
       author_email?: string;
       content?: string;
+      website?: string;
     };
+
+    // Hidden field that only bots fill in: pretend it worked and store nothing.
+    if (body.website) return NextResponse.json({ ok: true, approved: false });
 
     const { slug, author_name, author_email, content } = body;
 
@@ -67,13 +75,22 @@ export async function POST(req: NextRequest) {
     const supabase = getSupabaseClient();
     if (!supabase) return NextResponse.json({ ok: false, error: "Service unavailable." }, { status: 503 });
 
+    const { data: recent } = await supabase
+      .from("comments")
+      .select("created_at")
+      .order("created_at", { ascending: false })
+      .limit(MAX_PER_HOUR);
+    if (isRateLimited(recent.map((row) => String(row.created_at)), MAX_PER_HOUR)) {
+      return NextResponse.json({ ok: false, error: "Too many comments right now. Please try again later." }, { status: 429 });
+    }
+
     // Read auto-approve setting (default true if table/key missing)
     const { data: settingRow } = await supabase
       .from("site_settings")
       .select("value")
       .eq("key", "auto_approve_comments")
       .single();
-    const autoApprove = settingRow ? settingRow.value !== "false" : true;
+    const autoApprove = (settingRow ? settingRow.value !== "false" : true) && !needsReview(content);
 
     const { error } = await supabase
       .from("comments")

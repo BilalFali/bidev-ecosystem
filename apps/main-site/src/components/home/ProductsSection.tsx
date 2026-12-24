@@ -1,29 +1,11 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { formatPrice } from "@/lib/products-config";
-import type { Product } from "@/lib/products-config";
+import { getAllProducts } from "@/lib/products";
 
-export function ProductsSection() {
-  const [products, setProducts] = useState<Product[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch("/api/home/products")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { products: Product[] } | null) => {
-        if (!cancelled && data) setProducts(data.products);
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+export async function ProductsSection() {
+  const products = (await getAllProducts()).slice(0, 2);
 
   if (products.length === 0) return null;
 

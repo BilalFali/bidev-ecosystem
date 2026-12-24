@@ -1,4 +1,5 @@
 import { optimizeHtmlImages } from "@/lib/image-loader";
+import { singleH1 } from "@/lib/toc";
 import Link from "next/link";
 import type { Article } from "@/lib/articles";
 import { formatDate } from "@/lib/utils";
@@ -131,7 +132,7 @@ export function TroubleshootingArticle({
           {/* Full content (rich text — code blocks, commands, etc. authored in the admin editor) */}
           {post.content && (
             <ProseContent>
-              <div dangerouslySetInnerHTML={{ __html: optimizeHtmlImages(post.content) }} />
+              <div dangerouslySetInnerHTML={{ __html: optimizeHtmlImages(singleH1(post.content, post.title)) }} />
             </ProseContent>
           )}
 

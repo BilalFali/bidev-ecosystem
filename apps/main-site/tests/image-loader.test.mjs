@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createLoader, currentMediaUrl, optimizeHtmlImages } from "../src/lib/image-loader.ts";
+import { createLoader, shareImage, currentMediaUrl, optimizeHtmlImages } from "../src/lib/image-loader.ts";
 
 const loader = createLoader({ "cover-a.png": [1536, 1024], "small.jpg": [500, 300] });
 const R2 = "https://pub-x.r2.dev/covers/";
@@ -56,4 +56,10 @@ test("images still pointing at the retired Supabase storage are read from R2", (
   assert.equal(currentMediaUrl(old), "https://pub-eace516bff534771a23c8153d5db32e0.r2.dev/media/1-a.png");
   assert.match(optimize(`<img src="${old}" alt="n">`), /src="https:\/\/pub-eace[^"]*\/media\/1-a\.png"/);
   assert.equal(currentMediaUrl(`${R2}cover-a.png`), `${R2}cover-a.png`);
+});
+
+test("share images use the resized file with its real dimensions", () => {
+  const images = { "cover-a.png": [1536, 1024] };
+  assert.deepEqual(shareImage(`${R2}cover-a.png`, "https://s.dev", images), { url: "https://s.dev/_img/cover-a-1200.webp", width: 1200, height: 800 });
+  assert.deepEqual(shareImage(`${R2}new.png`, "https://s.dev", images), { url: `${R2}new.png` });
 });

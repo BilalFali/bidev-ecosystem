@@ -1,38 +1,14 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArticleCard } from "@/components/blog/ArticleCard";
 import { SectionHeading } from "@/components/home/SectionHeading";
-import type { Article } from "@/lib/articles";
+import { getAllBlogArticles } from "@/lib/articles";
+import { topTags } from "@/lib/topics";
 
-interface Topic {
-  tag: string;
-  count: number;
-}
-
-export function LatestArticlesSection() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [total, setTotal] = useState(0);
-  const [topics, setTopics] = useState<Topic[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch("/api/home/latest-articles")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { articles: Article[]; total: number; topics: Topic[] } | null) => {
-        if (cancelled || !data) return;
-        setArticles(data.articles);
-        setTotal(data.total);
-        setTopics(data.topics);
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+export async function LatestArticlesSection() {
+  const all = await getAllBlogArticles();
+  const articles = all.slice(0, 6);
+  const total = all.length;
+  const topics = topTags(all, 8);
 
   return (
     <>
@@ -40,8 +16,8 @@ export function LatestArticlesSection() {
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10">
           <SectionHeading eyebrow="guides" title="Latest articles" href="/blog" linkLabel={`All ${total} articles`} />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {articles.map((article, i) => (
-              <ArticleCard key={article.slug} article={article} priority={i < 3} />
+            {articles.map((article) => (
+              <ArticleCard key={article.slug} article={article} />
             ))}
           </div>
         </section>

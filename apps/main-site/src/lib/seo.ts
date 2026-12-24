@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next";
 import type { Post } from "@bidev/shared";
+import { shareImage } from "./image-loader";
 
 const SITE_URL  = "https://www.bidev.dev";
 const SITE_NAME = "BiDev";
@@ -25,7 +26,7 @@ function normalizeArticleText(value: string | null | undefined): string {
 }
 
 export function postMetadata(post: Post & { seoTitle?: string; seoDescription?: string }): Metadata {
-  const image       = post.image ?? `${SITE_URL}/og.png`;
+  const image       = post.image ? shareImage(post.image, SITE_URL) : { url: `${SITE_URL}/og.png`, width: 1200, height: 630 };
   // seo_title/seo_description are a dedicated, curated-for-search field —
   // prefer them over the display title/summary when set.
   const title       = normalizeArticleText(post.seoTitle || post.title);
@@ -46,13 +47,13 @@ export function postMetadata(post: Post & { seoTitle?: string; seoDescription?: 
       authors: [post.author ?? AUTHOR],
       tags: post.tags,
       siteName: SITE_NAME,
-      images: [{ url: image, width: 1200, height: 630, alt: post.title }],
+      images: [{ ...image, alt: post.title }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [image],
+      images: [image.url],
       creator: "@bidev97",
       site: "@bidev97",
     },

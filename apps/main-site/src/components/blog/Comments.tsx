@@ -44,6 +44,7 @@ export function Comments({ slug }: Props) {
   const [name,    setName]    = useState("");
   const [email,   setEmail]   = useState("");
   const [content, setContent] = useState("");
+  const [website, setWebsite] = useState("");
   const [sending,       setSending]       = useState(false);
   const [sent,          setSent]          = useState(false);
   const [wasAutoApproved, setWasAutoApproved] = useState(false);
@@ -112,7 +113,7 @@ export function Comments({ slug }: Props) {
       const res  = await fetch("/api/comments", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ slug, author_name: name, author_email: email, content }),
+        body:    JSON.stringify({ slug, author_name: name, author_email: email, content, website }),
       });
       const data = await res.json() as { ok: boolean; approved?: boolean; error?: string };
       if (data.ok) {
@@ -267,6 +268,11 @@ export function Comments({ slug }: Props) {
                 <p className="text-[11px] text-ink-faint/60 mt-1 text-right">
                   {content.length}/2000
                 </p>
+              </div>
+
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="comment-website">Leave this empty</label>
+                <input id="comment-website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
               </div>
 
               {formErr && (

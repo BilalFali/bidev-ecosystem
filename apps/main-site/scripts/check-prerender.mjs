@@ -18,7 +18,7 @@ for (const [prefix, min] of [["/blog/", 20], ["/flutter-interview-questions/", 5
 }
 
 const links = (file) => new Set(readFileSync(new URL(file, app), "utf8").match(/\/blog\/[a-z0-9-]+/g) ?? []).size;
-for (const [file, min] of [["sitemap.xml.body", 20], ["feed.xml.body", 20], ["topics.html", 20], ["flutter.html", 5], ["troubleshooting.html", 1]]) {
+for (const [file, min] of [["index.html", 6], ["sitemap.xml.body", 20], ["feed.xml.body", 20], ["topics.html", 20], ["flutter.html", 5], ["troubleshooting.html", 1]]) {
   if (links(file) < min) errors.push(`${file} links to only ${links(file)} articles`);
 }
 

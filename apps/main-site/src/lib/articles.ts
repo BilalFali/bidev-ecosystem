@@ -147,7 +147,7 @@ export const getAllArticles = cache(async function getAllArticles(): Promise<Art
   );
 });
 
-export async function getArticleBySlug(slug: string): Promise<Article | null> {
+export const getArticleBySlug = cache(async function getArticleBySlug(slug: string): Promise<Article | null> {
   const supabase = getSupabaseClient();
 
   // Try DB first (has the uploaded cover)
@@ -167,7 +167,7 @@ export async function getArticleBySlug(slug: string): Promise<Article | null> {
   if (mdx) return { ...mdx, source: "mdx", isTroubleshooting: false };
 
   return null;
-}
+});
 
 export async function getArticlesByCategorySlug(categorySlug: string): Promise<Article[]> {
   const all = await getAllArticles();

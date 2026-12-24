@@ -58,10 +58,10 @@ export default async function HomePage() {
 
       <TrustStrip />
 
-      {/* SOLVE A PROBLEM — fetched client-side; D1 is unreachable during the static build */}
+      {/* SOLVE A PROBLEM */}
       <ProblemGuidesSection />
 
-      {/* LATEST ARTICLES — fetched client-side; D1 is unreachable during the static build */}
+      {/* LATEST ARTICLES */}
       <LatestArticlesSection />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
@@ -190,7 +190,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* PRODUCTS — fetched client-side; D1 is unreachable during the static build */}
+      {/* PRODUCTS */}
       <ProductsSection />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">

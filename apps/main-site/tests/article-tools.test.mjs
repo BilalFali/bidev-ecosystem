@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { toolSlugForTags, TAG_TOOL_MAP } from "../src/lib/article-tools.ts";
 
 test("first matching tag in article order wins", () => {
-  assert.equal(toolSlugForTags(["flutter", "authentication", "api"]), "jwt-decoder");
+  assert.equal(toolSlugForTags(["mobile", "authentication", "api"]), "jwt-decoder");
 });
 
 test("matching is case-insensitive", () => {
@@ -12,7 +12,7 @@ test("matching is case-insensitive", () => {
 });
 
 test("no match and empty tags give null", () => {
-  assert.equal(toolSlugForTags(["flutter", "riverpod"]), null);
+  assert.equal(toolSlugForTags(["mobile", "gradle"]), null);
   assert.equal(toolSlugForTags([]), null);
 });
 

@@ -73,3 +73,17 @@ export function extractMarkdownHeadings(md: string): TocHeading[] {
   }
   return out;
 }
+
+/**
+ * The page already shows the article title as its only h1. Removes a copy of
+ * the title at the top of the body and turns any other h1 into an h2.
+ */
+export function singleH1(html: string, title: string): string {
+  const key = (text: string) => plainText(text).toLowerCase();
+  let seen = 0;
+  return html.replace(/<h1(\s[^>]*)?>([\s\S]*?)<\/h1>/gi, (_full, attrs: string | undefined, inner: string) => {
+    const text = key(inner);
+    if (seen++ === 0 && text && key(title).startsWith(text)) return "";
+    return `<h2${attrs ?? ""}>${inner}</h2>`;
+  });
+}

@@ -1,27 +1,9 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { TroubleshootingCard } from "@/components/blog/TroubleshootingCard";
 import { SectionHeading } from "@/components/home/SectionHeading";
-import type { Article } from "@/lib/articles";
+import { getFeaturedTroubleshooting } from "@/lib/troubleshooting";
 
-export function ProblemGuidesSection() {
-  const [problemGuides, setProblemGuides] = useState<Article[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch("/api/home/problem-guides")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { problemGuides: Article[] } | null) => {
-        if (!cancelled && data) setProblemGuides(data.problemGuides);
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+export async function ProblemGuidesSection() {
+  const problemGuides = await getFeaturedTroubleshooting(4);
 
   if (problemGuides.length === 0) return null;
 

@@ -56,3 +56,13 @@ export function optimizeHtmlImages(html: string, images: ImageList = IMAGES): st
         ` src="${resize({ src: url, width: 828 })}" srcset="${srcSet}" sizes="(max-width: 840px) 100vw, 840px" width="${width}" height="${height}" loading="lazy"`);
   });
 }
+
+/** The image social networks show for a shared page; originals are often over 1.5 MB. */
+export function shareImage(src: string, siteUrl: string, images: ImageList = IMAGES): { url: string; width?: number; height?: number } {
+  const name = fileName(src);
+  if (!Object.hasOwn(images, name)) return { url: src };
+  const [width, height] = images[name];
+  const widths = widthsFor(width);
+  const shown = widths[widths.length - 1];
+  return { url: siteUrl + createLoader(images)({ src, width: shown }), width: shown, height: Math.round((height * shown) / width) };
+}

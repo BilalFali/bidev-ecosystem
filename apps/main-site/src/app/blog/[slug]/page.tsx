@@ -8,7 +8,7 @@ import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypePrettyCode from "rehype-pretty-code";
 import Link from "next/link";
 import { getAllArticleSlugs, getAllBlogArticles, getArticleBySlug, getRelatedArticles } from "@/lib/articles";
-import { addHeadingIds, extractMarkdownHeadings } from "@/lib/toc";
+import { addHeadingIds, extractMarkdownHeadings, singleH1 } from "@/lib/toc";
 import { postMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/utils";
 import { AdSlot } from "@bidev/ui";
@@ -21,7 +21,7 @@ import { BuyMeCoffee } from "@/components/BuyMeCoffee";
 import { ProductPromoBanner } from "@/components/ProductPromoBanner";
 import { TroubleshootingArticle } from "@/components/blog/TroubleshootingArticle";
 import { articleJsonLd, howToJsonLd } from "@bidev/shared";
-import { optimizeHtmlImages } from "@/lib/image-loader";
+import { optimizeHtmlImages, shareImage } from "@/lib/image-loader";
 import { ArticleHero } from "@/components/blog/ArticleHero";
 import { ArticleSidebar } from "@/components/blog/ArticleSidebar";
 import { AuthorBox } from "@/components/blog/AuthorBox";
@@ -84,7 +84,7 @@ export default async function BlogPostPage({
   const relatedTool = toolSlug ? TOOLS.find((t) => t.slug === toolSlug) ?? null : null;
 
   const toc = post.source === "db"
-    ? addHeadingIds(optimizeHtmlImages(post.content))
+    ? addHeadingIds(optimizeHtmlImages(singleH1(post.content, post.title)))
     : { html: post.content, headings: extractMarkdownHeadings(post.content) };
 
   const wordCount = post.content
@@ -101,7 +101,7 @@ export default async function BlogPostPage({
     authorName:  post.author ?? "Bilal Fali",
     authorUrl:   `${SITE_URL}/about`,
     siteName:    SITE_NAME,
-    image:       post.image,
+    image:       post.image && shareImage(post.image, SITE_URL).url,
     wordCount,
   });
 
