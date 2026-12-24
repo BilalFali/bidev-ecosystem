@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getAllBlogArticles } from "@/lib/articles";
-import { getAllTags } from "@/lib/mdx";
+import { topTags } from "@/lib/topics";
 import { formatDate } from "@/lib/utils";
 import { pageMetadata, SITE_CONFIG } from "@/lib/seo";
 import { collectionPageJsonLd } from "@bidev/shared";
@@ -35,7 +35,7 @@ export default async function BlogPage({
 }) {
   const { tag, q } = await searchParams;
   const allArticles = await getAllBlogArticles();
-  const allTags     = getAllTags();
+  const allTags     = topTags(allArticles, Number.POSITIVE_INFINITY);
 
   const activeTag = tag ?? "";
   const query     = q?.toLowerCase() ?? "";
@@ -100,7 +100,7 @@ export default async function BlogPage({
         >
           All articles
         </Link>
-        {allTags.map(({ tag }) => (
+        {allTags.slice(0, 12).map(({ tag }) => (
           <Link
             key={tag}
             href={`/blog?tag=${encodeURIComponent(tag)}`}

@@ -6,6 +6,10 @@ import { pageMetadata } from "@/lib/seo";
 import { AdSlot } from "@bidev/ui";
 import { Building2, Flame, Zap, Palette, Package, Rocket } from "lucide-react";
 
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const dynamic = "force-static";
+
 export const metadata: Metadata = pageMetadata({
   title: "Flutter Tutorials – Build Mobile Apps with Flutter & Dart",
   description: "Learn Flutter from scratch. Clean Architecture, Firebase, state management, animations, and production-ready patterns. Free tutorials by Bilal Fali.",
@@ -13,12 +17,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const TOPICS = [
-  { icon: Building2, title: "Clean Architecture",  desc: "Domain, data & presentation layers" },
-  { icon: Flame,      title: "Firebase",             desc: "Auth, Firestore, FCM, Storage" },
-  { icon: Zap,        title: "State Management",    desc: "GetX, Bloc, Riverpod" },
-  { icon: Palette,    title: "UI & Animations",    desc: "Custom widgets & transitions" },
-  { icon: Package,    title: "Packages & Plugins",  desc: "Best Flutter pub.dev packages" },
-  { icon: Rocket,     title: "App Store Deployment",desc: "Play Store & App Store guides" },
+  { icon: Building2, title: "Clean Architecture",  desc: "Domain, data & presentation layers", href: "/learn/architecture" },
+  { icon: Flame,      title: "Firebase",             desc: "Auth, Firestore, FCM, Storage", href: "/learn/firebase" },
+  { icon: Zap,        title: "State Management",    desc: "GetX, Bloc, Riverpod", href: "/learn/state-management" },
+  { icon: Palette,    title: "UI & Animations",    desc: "Custom widgets & transitions", href: "/ui-examples" },
+  { icon: Package,    title: "Packages & Plugins",  desc: "Best Flutter pub.dev packages", href: "/packages" },
+  { icon: Rocket,     title: "App Store Deployment",desc: "Play Store & App Store guides", href: "/blog?tag=release" },
 ];
 
 export default async function FlutterPage() {
@@ -48,7 +52,7 @@ export default async function FlutterPage() {
         <h2 className="text-xl font-bold text-ink mb-6">Browse Topics</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {TOPICS.map(t => (
-            <Link key={t.title} href={`/blog?tag=${encodeURIComponent(t.title)}`}
+            <Link key={t.title} href={t.href}
               className="group flex items-start gap-4 p-5 rounded-xl border border-border bg-bg-card hover:border-accent/30 hover:bg-bg-elevated transition-all">
               <t.icon className="w-6 h-6 flex-shrink-0 text-accent" strokeWidth={1.75} />
               <div>

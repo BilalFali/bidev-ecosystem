@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+import { ARTICLE_REDIRECTS } from "./src/lib/article-redirects";
 
 initOpenNextCloudflareForDev();
 
@@ -10,8 +11,8 @@ const nextConfig: NextConfig = {
   compress:        true,
 
   images: {
-    formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
+    loader:     "custom",
+    loaderFile: "./src/lib/image-loader.ts",
     deviceSizes: [640, 750, 828, 1080, 1200],
     imageSizes:  [16, 32, 48, 64, 96, 128, 256],
     remotePatterns: [
@@ -34,22 +35,11 @@ const nextConfig: NextConfig = {
       destination: "/sitemap.xml",
       permanent: true,
     },
-    {
-      // Consolidated into the more comprehensive Provider/Riverpod/Bloc
-      // comparison — was a redundant, narrower subset (fewer views, far
-      // shorter) covering the same Riverpod-vs-Bloc ground.
-      source: "/blog/riverpod-vs-bloc-2026",
-      destination: "/blog/flutter-state-management-provider-vs-riverpod-vs-bloc",
+    ...Object.entries(ARTICLE_REDIRECTS).map(([from, to]) => ({
+      source: `/blog/${from}`,
+      destination: `/blog/${to}`,
       permanent: true,
-    },
-    {
-      // Consolidated into the troubleshooting RenderFlex article — near-
-      // duplicate content (same Expanded/Flexible/Wrap fixes, same framing),
-      // and the troubleshooting format/structured fields serve the query better.
-      source: "/blog/flutter-renderflex-overflow-every-real-cause",
-      destination: "/blog/flutter-renderflex-overflowed-by-pixels",
-      permanent: true,
-    },
+    })),
   ],
 
   headers: async () => [

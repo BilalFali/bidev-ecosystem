@@ -212,7 +212,7 @@ class D1Query {
         out[key] = serializeJson(out[key]);
       }
     }
-    if (!out.id) out.id = uuid();
+    if (!out.id && this.table !== "site_settings") out.id = uuid();
     return out;
   }
 

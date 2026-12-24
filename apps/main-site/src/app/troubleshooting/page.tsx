@@ -9,7 +9,9 @@ import { AdSlot } from "@bidev/ui";
 
 const { SITE_URL } = SITE_CONFIG;
 
-export const revalidate = 60;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const dynamic = "force-static";
 
 export const metadata: Metadata = pageMetadata({
   title: "Flutter Troubleshooting — Fix Real Flutter, Dart & Firebase Errors",
@@ -32,6 +34,10 @@ export default async function TroubleshootingHub() {
     getFeaturedTroubleshooting(6),
   ]);
   const latest = allArticles.slice(0, 6);
+  const categories = TROUBLESHOOTING_CATEGORIES.map((cat) => ({
+    ...cat,
+    count: allArticles.filter((a) => a.troubleshootingCategorySlug === cat.slug).length,
+  })).filter((cat) => cat.count > 0);
 
   const breadcrumb = breadcrumbJsonLd([
     { name: "Home", url: SITE_URL },
@@ -88,8 +94,7 @@ export default async function TroubleshootingHub() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full py-10">
         <h2 className="text-lg font-semibold text-ink mb-8">Browse by Category</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {TROUBLESHOOTING_CATEGORIES.map((cat) => {
-            const count = allArticles.filter((a) => a.troubleshootingCategorySlug === cat.slug).length;
+          {categories.map((cat) => {
             return (
               <Link
                 key={cat.slug}
@@ -100,7 +105,7 @@ export default async function TroubleshootingHub() {
                 <h3 className="font-semibold text-ink group-hover:text-accent transition-colors text-sm">{cat.name}</h3>
                 <p className="text-xs text-ink-faint leading-relaxed">{cat.description}</p>
                 <p className="text-xs text-ink-faint mt-1">
-                  {count} solution{count === 1 ? "" : "s"}
+                  {cat.count} solution{cat.count === 1 ? "" : "s"}
                 </p>
               </Link>
             );

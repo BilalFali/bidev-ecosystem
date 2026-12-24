@@ -5,6 +5,10 @@ import { Button } from "@/components/ui/Button";
 import { ArticleCard } from "@/components/blog/ArticleCard";
 import { getArticlesByCategorySlug } from "@/lib/articles";
 
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const dynamic = "force-static";
+
 export const metadata: Metadata = pageMetadata({
   title: "AI for Flutter Developers – Guides, MCP and Coding Tools",
   description: "Practical guides to using AI coding assistants with Flutter: setting up Claude Code and the Dart MCP server, workflows, and a comparison of the main tools.",

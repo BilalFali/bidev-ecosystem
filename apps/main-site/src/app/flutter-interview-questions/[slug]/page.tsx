@@ -4,11 +4,11 @@ import Link from "next/link";
 import { pageMetadata, SITE_CONFIG } from "@/lib/seo";
 import { breadcrumbJsonLd, faqJsonLd } from "@bidev/shared";
 import {
+  getAllFilterKeys,
+  getAllInterviewQuestions,
   resolveFilter,
   getInterviewQuestionBySlug,
   resolveRelatedQuestions,
-  getAllFilterKeys,
-  getAllInterviewQuestionSlugs,
 } from "@/lib/interview-questions";
 import { getAllArticles } from "@/lib/articles";
 import { TOOLS } from "@/lib/tools";
@@ -18,11 +18,13 @@ import { AdSlot } from "@bidev/ui";
 
 const { SITE_URL } = SITE_CONFIG;
 
-export const revalidate = 60;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const revalidate = false;
 
 export async function generateStaticParams() {
-  const [keys, questionSlugs] = await Promise.all([getAllFilterKeys(), getAllInterviewQuestionSlugs()]);
-  return [...keys, ...questionSlugs].map((slug) => ({ slug }));
+  const [questions, filters] = await Promise.all([getAllInterviewQuestions(), getAllFilterKeys()]);
+  return [...new Set([...filters, ...questions.map((q) => q.slug)])].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

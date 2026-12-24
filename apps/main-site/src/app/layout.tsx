@@ -8,8 +8,6 @@ import { Footer } from "@/components/layout/Footer";
 import { WebVitals } from "@/components/analytics/WebVitals";
 import { websiteJsonLd, personJsonLd, organizationJsonLd } from "@bidev/shared";
 
-export const revalidate = 60;
-
 // Set NEXT_PUBLIC_ADS_ENABLED=false to disable every AdSense script (consent,
 // Funding Choices CMP, Auto Ads) sitewide — e.g. while an AdSense application
 // is still pending review. Flip it back (or remove it) once approved.

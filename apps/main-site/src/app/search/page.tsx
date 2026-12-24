@@ -8,7 +8,9 @@ import { getAllInterviewQuestions } from "@/lib/interview-questions";
 import { RESOURCES } from "@/lib/resources";
 import { SearchClient, type SearchItem } from "@/components/search/SearchClient";
 
-export const revalidate = 60;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   ...pageMetadata({

@@ -1,5 +1,6 @@
 "use client";
 
+import imageLoader from "@/lib/image-loader";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -36,7 +37,8 @@ function ProductCard({ product }: { product: Product }) {
         {product.cover_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={product.cover_url}
+            src={imageLoader({ src: product.cover_url, width: 640 })}
+            loading="lazy"
             alt={product.title}
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
           />

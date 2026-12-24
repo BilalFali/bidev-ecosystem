@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { getAllPosts, getPostBySlug } from "./mdx";
 import { getSupabaseClient } from "./supabase";
+import { normalizeArticleHtml, normalizeArticleText } from "./article-text";
+import { isRedirectedArticle } from "./article-redirects";
 import type { Post } from "@bidev/shared";
 
 export interface TroubleshootingSolution {
@@ -76,16 +78,6 @@ type DbRow = {
   related_guides: string[] | null;
 };
 
-function normalizeArticleText(value: string | null | undefined): string {
-  if (!value) return "";
-  return value
-    .replace(/\uFFFD/g, "–")
-    .replace(/\s*–\s*/g, " – ")
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/\s+\n/g, "\n")
-    .trim();
-}
-
 function dbRowToArticle(a: DbRow): Article {
   const rawTags = a.tags ?? [];
   const tags = rawTags.map((t) => t.name);
@@ -103,7 +95,7 @@ function dbRowToArticle(a: DbRow): Article {
     author:       "Bilal Fali",
     readingTime:  a.reading_time ?? 5,
     draft:        false,
-    content:      normalizeArticleText(a.content),
+    content:      normalizeArticleHtml(a.content),
     source:       "db",
     category:     a.category_name ?? undefined,
     categorySlug: a.category_slug ?? undefined,
@@ -140,7 +132,9 @@ export const getAllArticles = cache(async function getAllArticles(): Promise<Art
     .eq("status", "published")
     .order("published_at", { ascending: false });
 
-  if (error || !data) return mdxPosts;
+  // Fail the request instead of returning []: an empty list renders as a valid
+  // "0 articles" page (or an article-less sitemap) that gets cached and indexed.
+  if (error) throw error;
 
   const dbArticles = (data as DbRow[]).map(dbRowToArticle);
 
@@ -148,7 +142,7 @@ export const getAllArticles = cache(async function getAllArticles(): Promise<Art
   const dbSlugs = new Set(dbArticles.map((a) => a.slug));
   const filteredMdx = mdxPosts.filter((p) => !dbSlugs.has(p.slug));
 
-  return [...filteredMdx, ...dbArticles].sort(
+  return [...filteredMdx, ...dbArticles].filter((a) => !isRedirectedArticle(a.slug)).sort(
     (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
   );
 });
@@ -238,5 +232,5 @@ export async function getAllArticleSlugs(): Promise<string[]> {
 
   const dbSlugs = (data ?? []).map((r) => String(r.slug));
 
-  return [...new Set([...mdxSlugs, ...dbSlugs])];
+  return [...new Set([...mdxSlugs, ...dbSlugs])].filter((slug) => !isRedirectedArticle(slug));
 }

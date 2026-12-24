@@ -4,6 +4,7 @@ import Link from "next/link";
 import { pageMetadata, SITE_CONFIG } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@bidev/shared";
 import {
+  TROUBLESHOOTING_CATEGORIES,
   getTroubleshootingCategoryBySlug,
   getTroubleshootingArticlesByCategory,
 } from "@/lib/troubleshooting";
@@ -12,14 +13,14 @@ import { AdSlot } from "@bidev/ui";
 
 const { SITE_URL } = SITE_CONFIG;
 
-export const revalidate = 60;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+// The noindex decision below depends on the article counts in that copy.
+export const dynamic = "force-static";
 
-// No generateStaticParams here on purpose: this route's noindex decision
-// depends on article counts from D1, which is unreachable during the local
-// build. Prerendering these at build time baked in "0 articles" for every
-// category, noindexing all of /troubleshooting/* regardless of real content.
-// Rendering on first real request (dynamicParams defaults to true) gives
-// each category correct metadata from live data, then ISR-caches that.
+export function generateStaticParams() {
+  return TROUBLESHOOTING_CATEGORIES.map((c) => ({ slug: c.slug }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

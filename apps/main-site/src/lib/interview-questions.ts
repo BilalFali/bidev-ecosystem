@@ -109,20 +109,6 @@ export const getInterviewQuestionBySlug = cache(async function getInterviewQuest
   return FALLBACK_QUESTIONS.find((question) => question.slug === slug);
 });
 
-export async function getAllInterviewQuestionSlugs(): Promise<string[]> {
-  const supabase = getSupabaseClient();
-  if (!supabase) return FALLBACK_QUESTIONS.map((question) => question.slug);
-
-  const { data, error } = await supabase
-    .from("interview_questions")
-    .select("slug")
-    .eq("status", "published")
-    .order("created_at", { ascending: true });
-
-  if (error || !data || data.length === 0) return FALLBACK_QUESTIONS.map((question) => question.slug);
-  return data.map((row) => String(row.slug));
-}
-
 export async function getAllTagSlugs(): Promise<string[]> {
   const all = await getAllInterviewQuestions();
   return Array.from(new Set(all.flatMap((q) => q.tags))).sort();

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <h2>Developer Tools</h2>
         <p>Interactive tools on bidev.dev process their inputs in the browser whenever possible. Inputs are not submitted to our application servers by those tools; however, third-party scripts and normal page analytics may still receive standard browser request data.</p>
         <h2>Cookies</h2>
-        <p>Google Analytics, Microsoft Clarity, and advertising-related services may use cookies or similar identifiers depending on your region and consent choices. If you subscribe to the newsletter, we store your email address to send the newsletters you requested. You can unsubscribe at any time.</p>
+        <p>Google Analytics, Microsoft Clarity, and advertising-related services may use cookies or similar identifiers depending on your region and consent choices. If you subscribe to the newsletter, we store your email address to send the newsletters you requested. You can unsubscribe at any time. If you use the contact form, we store your name, email address and message so we can reply.</p>
         <h2>Advertising</h2>
         <p>We use Google AdSense to display advertisements. Google may use cookies to serve ads based on your visit. See Google's <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">privacy policy</a> for details.</p>
         <h2>Contact</h2>

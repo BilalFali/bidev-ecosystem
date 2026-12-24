@@ -16,7 +16,7 @@ import { LatestArticlesSection } from "@/components/home/LatestArticlesSection";
 import { ProductsSection } from "@/components/home/ProductsSection";
 import { AdSlot } from "@bidev/ui";
 
-export const revalidate = 60;
+export const revalidate = false;
 
 export default async function HomePage() {
   const interviewQuestions = await getAllInterviewQuestions();

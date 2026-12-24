@@ -1,5 +1,6 @@
 "use client";
 
+import imageLoader from "@/lib/image-loader";
 import { useState } from "react";
 import type { ProductImage } from "@/lib/products-config";
 
@@ -31,7 +32,7 @@ export function ProductGallery({ cover, images, title }: ProductGalleryProps) {
       <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border bg-bg-elevated">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={all[selected].url}
+          src={imageLoader({ src: all[selected].url, width: 1200 })}
           alt={all[selected].alt ?? title}
           className="w-full h-full object-cover transition-opacity duration-200"
         />
@@ -51,7 +52,7 @@ export function ProductGallery({ cover, images, title }: ProductGalleryProps) {
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt={img.alt ?? ""} className="w-full h-full object-cover" />
+              <img src={imageLoader({ src: img.url, width: 128 })} alt={img.alt ?? ""} className="w-full h-full object-cover" />
             </button>
           ))}
         </div>

@@ -21,6 +21,7 @@ import { BuyMeCoffee } from "@/components/BuyMeCoffee";
 import { ProductPromoBanner } from "@/components/ProductPromoBanner";
 import { TroubleshootingArticle } from "@/components/blog/TroubleshootingArticle";
 import { articleJsonLd, howToJsonLd } from "@bidev/shared";
+import { optimizeHtmlImages } from "@/lib/image-loader";
 import { ArticleHero } from "@/components/blog/ArticleHero";
 import { ArticleSidebar } from "@/components/blog/ArticleSidebar";
 import { AuthorBox } from "@/components/blog/AuthorBox";
@@ -30,7 +31,10 @@ import { pickAdjacent } from "@/lib/adjacent";
 import { toolSlugForTags } from "@/lib/article-tools";
 import { TOOLS } from "@/lib/tools";
 
-export const revalidate  = 60;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+// An article published after the build is rendered on its first visit.
+export const revalidate  = false;
 export const dynamicParams = true;
 
 const SITE_URL  = "https://www.bidev.dev";
@@ -80,7 +84,7 @@ export default async function BlogPostPage({
   const relatedTool = toolSlug ? TOOLS.find((t) => t.slug === toolSlug) ?? null : null;
 
   const toc = post.source === "db"
-    ? addHeadingIds(post.content)
+    ? addHeadingIds(optimizeHtmlImages(post.content))
     : { html: post.content, headings: extractMarkdownHeadings(post.content) };
 
   const wordCount = post.content

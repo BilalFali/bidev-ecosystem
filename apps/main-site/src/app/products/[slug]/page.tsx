@@ -14,6 +14,7 @@ import {
   CATEGORY_ICONS,
   formatPrice,
 } from "@/lib/products";
+import imageLoader from "@/lib/image-loader";
 import { AdSlot } from "@bidev/ui";
 import { ProductGallery } from "./ProductGallery";
 import { FaqAccordion } from "./FaqAccordion";
@@ -21,7 +22,7 @@ import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 
 const { SITE_URL } = SITE_CONFIG;
 
-export const revalidate = 60;
+export const revalidate = false;
 
 export async function generateStaticParams() {
   const products = await getAllProducts();
@@ -396,7 +397,8 @@ export default async function ProductDetailPage({
                 {rel.cover_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={rel.cover_url}
+                    src={imageLoader({ src: rel.cover_url, width: 128 })}
+                    loading="lazy"
                     alt={rel.title}
                     className="w-14 h-14 rounded-lg object-cover border border-border shrink-0"
                   />

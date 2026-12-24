@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 
 const { SITE_URL } = SITE_CONFIG;
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const jobs = await getAllJobs();

@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/Button";
 
 const { SITE_URL } = SITE_CONFIG;
 
-export const revalidate = 300;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const dynamic = "force-static";
 
 export const metadata: Metadata = pageMetadata({
   title: "Premium Flutter Resources — Starter Kits, UI Kits & Ebooks",

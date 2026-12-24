@@ -3,7 +3,9 @@
 const BASE = "https://www.bidev.dev";
 const SITE = "bidev.dev";
 
-export const revalidate = 3600;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const dynamic = "force-static";
 
 export async function GET() {
   // getAllArticles merges MDX + D1, D1 wins on slug conflict

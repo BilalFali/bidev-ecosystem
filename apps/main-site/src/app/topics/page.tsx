@@ -7,7 +7,9 @@ import { ArticleCard } from "@/components/blog/ArticleCard";
 import { slugify } from "@/lib/utils";
 import { Sparkles } from "lucide-react";
 
-export const revalidate = 60;
+// Built from a copy of the live content (scripts/build-with-content.mjs) and
+// served as is: rendering it on the Worker exceeds the CPU limit. Redeploy to refresh.
+export const dynamic = "force-static";
 
 export const metadata: Metadata = pageMetadata({
   title: "Flutter & Mobile Dev Tutorials by Topic | BiDev",

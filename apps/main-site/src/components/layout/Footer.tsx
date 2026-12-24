@@ -13,7 +13,6 @@ const LINKS = {
     { label: "AI Tools",       href: "/ai-tools" },
     { label: "Resources",      href: "/resources" },
     { label: "Interview Prep", href: "/flutter-interview-questions" },
-    { label: "Jobs",           href: "/jobs" },
     { label: "Products",       href: "/products" },
     { label: "Packages",       href: "/packages" },
     { label: "Flutter",        href: "/flutter" },

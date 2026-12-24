@@ -8,13 +8,19 @@ import { AdSlot } from "@bidev/ui";
 
 const { SITE_URL } = SITE_CONFIG;
 
-export const revalidate = 300;
+// Rendered per request: D1 is unreachable during the build, so prerendering
+// this page would ship it with no content.
+export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = pageMetadata({
-  title: "Flutter & Dart Developer Jobs",
-  description: "Find Flutter and Dart developer jobs — remote, hybrid, and onsite roles curated for the Bidev community.",
-  path: "/jobs",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const jobs = await getAllJobs();
+  return pageMetadata({
+    title: "Flutter & Dart Developer Jobs",
+    description: "Find Flutter and Dart developer jobs — remote, hybrid, and onsite roles curated for the Bidev community.",
+    path: "/jobs",
+    noindex: jobs.length === 0,
+  });
+}
 
 function salaryLabel(job: { salary_min: number | null; salary_max: number | null; salary_currency: string | null }) {
   if (!job.salary_min && !job.salary_max) return null;

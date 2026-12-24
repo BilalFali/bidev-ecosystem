@@ -71,14 +71,14 @@ export function AdSlot({ type = "banner", className = "" }: AdSlotProps) {
     // class names resolve to nothing (harmless no-op) on light-themed apps
     // like tech-blog that don't define the bg-card token, since a white ad
     // already blends into a light page there.
-    <div className={`bg-bg-card border border-border rounded-lg p-3 ${className}`} aria-label="Advertisement">
+    <div className={`bg-bg-card border border-border rounded-lg p-3 min-h-[300px] ${className}`} aria-label="Advertisement">
       <span className="block text-center text-[10px] uppercase tracking-wider text-ink-faint mb-2 select-none">
         Advertisement
       </span>
       <ins
         ref={ref}
         className="adsbygoogle"
-        style={{ display: "block" }}
+        style={{ display: "block", minHeight: 250 }}
         data-ad-client={publisherId}
         data-ad-slot={slotId}
         data-ad-format={adFormat}
