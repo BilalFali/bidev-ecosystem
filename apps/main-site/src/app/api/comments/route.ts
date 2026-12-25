@@ -5,43 +5,7 @@ import { needsReview } from "@/lib/comment-rules";
 
 const MAX_PER_HOUR = 30;
 
-// ── GET /api/comments?slug=xxx ────────────────────────────────────────────
-export async function GET(req: NextRequest) {
-  const slug = req.nextUrl.searchParams.get("slug");
-  if (!slug) {
-    return NextResponse.json({ ok: false, error: "slug required" }, { status: 400 });
-  }
-
-  const supabase = getSupabaseClient();
-  if (!supabase) return NextResponse.json({ comments: [] });
-
-  const parsedPage = Number(req.nextUrl.searchParams.get("page"));
-  const page = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-  const pageSize = 50;
-  const from = (page - 1) * pageSize;
-  const { data, error } = await supabase
-    .from("comments")
-    .select("id, author_name, content, created_at")
-    .eq("article_slug", slug)
-    .eq("approved", true)
-    .order("created_at", { ascending: false })
-    .order("id")
-    .range(from, from + pageSize);
-
-  if (error) {
-    console.error("comments GET error:", error);
-    return NextResponse.json({ comments: [] });
-  }
-
-  const rows = data ?? [];
-  return NextResponse.json({ comments: rows.slice(0, pageSize) }, {
-    headers: {
-      "Cache-Control": "s-maxage=60, stale-while-revalidate=120",
-      "X-Has-More": String(rows.length > pageSize),
-      "X-Current-Page": String(page),
-    },
-  });
-}
+export { visitRoute as GET } from "@/lib/visit-route";
 
 // ── POST /api/comments ────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {

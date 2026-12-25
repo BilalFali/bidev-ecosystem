@@ -286,25 +286,5 @@ export function getSupabaseClient() {
     from(table: string) {
       return new D1Query(db!, table);
     },
-    async rpc(name: string, params: D1Row) {
-      if (name === "upsert_page_view") {
-        const now = new Date().toISOString();
-        await db!.prepare(
-          `INSERT INTO page_views (id, page_type, page_slug, page_title, views, last_viewed_at)
-           VALUES (?, ?, ?, ?, 1, ?)
-           ON CONFLICT(page_type, page_slug) DO UPDATE SET
-             views = views + 1,
-             last_viewed_at = excluded.last_viewed_at,
-             page_title = CASE WHEN excluded.page_title <> '' THEN excluded.page_title ELSE page_views.page_title END`
-        ).bind(uuid(), params.p_type, params.p_slug, params.p_title ?? "", now).run();
-      }
-      if (name === "increment_article_views") {
-        await db!.prepare(
-          // updated_at is the date of the last edit: a view must not change it.
-          "UPDATE articles SET views = views + 1 WHERE slug = ?"
-        ).bind(params.article_slug).run();
-      }
-      return { data: null, error: null };
-    },
   };
 }

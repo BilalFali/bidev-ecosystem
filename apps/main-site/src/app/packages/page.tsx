@@ -6,7 +6,7 @@ import { PACKAGES, PACKAGE_CATEGORIES, type FlutterPackage } from "@/lib/package
 import { breadcrumbJsonLd } from "@bidev/shared";
 import { SITE_CONFIG } from "@/lib/seo";
 
-export const revalidate = 3600; // re-fetch pub.dev stats every hour
+export const revalidate = 86400; // re-fetch pub.dev stats every day
 
 export const metadata: Metadata = pageMetadata({
   title: "Flutter Packages – Open Source by BiDev",
@@ -28,8 +28,8 @@ interface PubPackage {
 async function fetchPubStats(name: string): Promise<{ version: string; likes: number; pubPoints: number; popularity: number } | null> {
   try {
     const [pkgRes, scoreRes] = await Promise.all([
-      fetch(`https://pub.dev/api/packages/${name}`, { next: { revalidate: 3600 } }),
-      fetch(`https://pub.dev/api/packages/${name}/score`, { next: { revalidate: 3600 } }),
+      fetch(`https://pub.dev/api/packages/${name}`, { next: { revalidate: 86400 } }),
+      fetch(`https://pub.dev/api/packages/${name}/score`, { next: { revalidate: 86400 } }),
     ]);
 
     if (!pkgRes.ok || !scoreRes.ok) return null;

@@ -43,6 +43,12 @@ const nextConfig: NextConfig = {
   ],
 
   headers: async () => [
+    // Filtered views of /blog show the same articles, so keep them out of search results.
+    ...["tag", "q"].map((key) => ({
+      source: "/blog",
+      has: [{ type: "query" as const, key }],
+      headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+    })),
     {
       source: "/(.*)",
       headers: [
